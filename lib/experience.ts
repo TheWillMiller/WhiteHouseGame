@@ -13,6 +13,20 @@ export const TOURS=[
  {id:'executive',name:'A day in the West Wing',detail:'From the briefing room to the President’s desk.',stops:['press','cabinet','roosevelt','oval','situation']}
 ] as const;
 export type PersonalRecord={score:number;seconds:number;rank?:number;cleared?:number};
+/** Local saves can be old, incomplete, or edited; never render unchecked values. */
+export function cleanRecords(value:unknown):Record<string,PersonalRecord>{
+ const result:Record<string,PersonalRecord>={};if(!value||typeof value!=='object'||Array.isArray(value))return result;
+ for(const [key,item]of Object.entries(value)){if(!/^(race|flight|blaster)-(relaxed|classic|expert)$/.test(key)||!item||typeof item!=='object')continue;const r=item as PersonalRecord;
+  if(!Number.isFinite(r.score)||r.score<0||!Number.isFinite(r.seconds)||r.seconds<0)continue;
+  if(key.startsWith('race-')&&(!Number.isInteger(r.rank)||r.rank!<1||r.rank!>4))continue;
+  result[key]={score:r.score,seconds:r.seconds,...(r.rank!==undefined?{rank:r.rank}:{}),...(Number.isInteger(r.cleared)&&r.cleared!>=0?{cleared:r.cleared}:{})};
+ }return result;
+}
+export function cleanJournal(value:unknown,places:readonly string[],people:readonly string[]){
+ const data=value&&typeof value==='object'?value as {visited?:unknown;met?:unknown}:{};
+ const ids=(items:unknown,allowed:readonly string[])=>Array.isArray(items)?[...new Set(items.filter((id):id is string=>typeof id==='string'&&allowed.includes(id)))]:[];
+ return {visited:ids(data.visited,places),met:ids(data.met,people)};
+}
 export function betterRecord(next:PersonalRecord,prior:PersonalRecord|undefined,race:boolean){return !prior||(race?(next.rank??4)<(prior.rank??4)||next.rank===prior.rank&&next.seconds<prior.seconds:next.score>prior.score);}
 /** Bounded 60 Hz movement steps; challenge clocks separately receive wall time. */
 export function frameSteps(elapsed:number){const duration=Math.min(.25,Math.max(0,elapsed));return {count:Math.max(1,Math.ceil(duration*60)),duration};}

@@ -19,7 +19,9 @@ export function lawnWithPoolOpening(g:T.Group,x:number,y:number,z:number,w:numbe
 /** Shared 1K CC0 maps, with the same world-scale UVs across every pool cut. */
 export async function loadLawnTextures(g:T.Group,pathname:string){
  const base=pathname.startsWith('/trumpgame')?'/trumpgame/':'/',loader=new T.TextureLoader();
- const maps=await Promise.all(['color','normal-gl'].map(kind=>loader.loadAsync(base+'textures/grass004-'+kind+'-1k.webp')));
+ const loaded=await Promise.allSettled(['color','normal-gl'].map(kind=>loader.loadAsync(base+'textures/grass004-'+kind+'-1k.webp')));
+ if(loaded.some(r=>r.status==='rejected')){for(const r of loaded)if(r.status==='fulfilled')r.value.dispose();throw new Error('Lawn maps could not load');}
+ const maps=loaded.map(r=>(r as PromiseFulfilledResult<T.Texture>).value);
  if(g.userData.lawnDisposed){maps.forEach(t=>t.dispose());return;}
  const m=g.userData.lawnMaterial as T.MeshStandardMaterial;for(const t of maps){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}
  maps[0].colorSpace=T.SRGBColorSpace;m.map=maps[0];m.normalMap=maps[1];m.normalScale.set(.16,.16);m.color.setHex(0xc2ceab);m.needsUpdate=true;
@@ -29,7 +31,7 @@ export class GardenWater{
  private time={value:0};private spray:T.Points;private southSpray:T.Points;private acc=0;
  private drops=new Float32Array(780*3);
  constructor(g:T.Group,solids:Solid[]){
-  this.pool(g);this.spray=this.fountain(g,NORTH_FOUNTAIN.x,NORTH_FOUNTAIN.z,NORTH_FOUNTAIN.radius);this.southSpray=this.fountain(g,SOUTH_FOUNTAIN.x,SOUTH_FOUNTAIN.z,SOUTH_FOUNTAIN.radius);this.southSpray.parent!.name='South Lawn fountain beyond the helipad';this.southSpray.geometry=this.southSpray.geometry.clone();
+  this.pool(g,solids);this.spray=this.fountain(g,NORTH_FOUNTAIN.x,NORTH_FOUNTAIN.z,NORTH_FOUNTAIN.radius);this.southSpray=this.fountain(g,SOUTH_FOUNTAIN.x,SOUTH_FOUNTAIN.z,SOUTH_FOUNTAIN.radius);this.southSpray.parent!.name='South Lawn fountain beyond the helipad';this.southSpray.geometry=this.southSpray.geometry.clone();
   solids.push({x:POOL.x,z:POOL.z,w:POOL.w,d:POOL.d,height:.18},{x:NORTH_FOUNTAIN.x,z:NORTH_FOUNTAIN.z,w:10,d:10,height:.6},{x:SOUTH_FOUNTAIN.x,z:SOUTH_FOUNTAIN.z,w:14,d:14,height:.6});
  }
  private water(){
@@ -42,7 +44,7 @@ export class GardenWater{
     diffuseColor.rgb+=vec3(.035,.06,.06)*ripple;`);};
   m.customProgramCacheKey=()=> 'garden-water-v1';return m;
  }
- private pool(parent:T.Group){
+ private pool(parent:T.Group,solids:Solid[]){
   const g=new T.Group();g.name='Recessed swimming pool';parent.add(g);const {x,z,w,d,depth}=POOL;
   const plaster=new T.MeshStandardMaterial({color:0xc0d6cf,roughness:.72}),stone=material(0xe0dccb),tile=material(0x37676e),steel=new T.MeshStandardMaterial({color:0xcad4d5,roughness:.24,metalness:.85});
   box(g,x,-depth,z,w,.12,d,plaster);
@@ -64,7 +66,7 @@ export class GardenWater{
   }
   const geo=new T.PlaneGeometry(w-.18,d-.18);geo.rotateX(-Math.PI/2);const surface=add(g,geo,this.water(),x,-.19,z);surface.name='Pool water below coping';surface.userData.dynamic=true;
   // Canvas chaises with separate seat/back and slender frames, not park benches.
-  for(const zz of [z-5,z,z+5]){const chaise=new T.Group();chaise.position.set(x-w/2-1.8,0,zz);parent.add(chaise);const cloth=material(0xe5dfce);box(chaise,0,.4,0,1,.10,1.75,cloth);const back=box(chaise,0,.78,.92,1,.10,1.1,cloth);back.rotation.x=-.62;for(const xx of [-.48,.48])for(const dz of [-.6,.65])box(chaise,xx,.22,dz,.045,.44,.045,steel);}
+  for(const zz of [z-5,z,z+5]){const chaise=new T.Group();chaise.position.set(x-w/2-1.8,0,zz);parent.add(chaise);solids.push({x:chaise.position.x,z:zz+.25,w:1,d:2.25,height:1.2});const cloth=material(0xe5dfce);box(chaise,0,.4,0,1,.10,1.75,cloth);const back=box(chaise,0,.78,.92,1,.10,1.1,cloth);back.rotation.x=-.62;for(const xx of [-.48,.48])for(const dz of [-.6,.65])box(chaise,xx,.22,dz,.045,.44,.045,steel);}
  }
  private fountain(parent:T.Group,x:number,z:number,r:number){
   const g=new T.Group();g.name='North Lawn spray fountain';g.position.set(x,0,z);parent.add(g);

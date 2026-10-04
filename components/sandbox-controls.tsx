@@ -23,7 +23,7 @@ export function SandboxHUD({state,choose,race,loading,recover,toggleGuide,toggle
   <div className="arcade-progress"><i style={{width:`${flight?state.rings/state.totalRings*100:state.seconds/60*100}%`}}/></div>
   <div className="arcade-stats"><span>{flight?`${time}s flying`:`${['','WARM UP','MOVING TARGETS','BOSS RUSH'][state.wave]}`}</span><span>{state.combo>1?`${state.combo} HIT STREAK`:flight?`${state.missed} missed`:`${accuracy}% accuracy`}</span></div>
   {!flight&&<div className="range-ammo"><span>{state.reload>0?'RELOADING…':`${state.ammo} / 8 SHOTS`}</span><span>{state.cleared} cleared · {state.missed} escaped</span></div>}
-  {!flight&&(!state.started||state.finished)&&<button className="mode-option" onClick={togglePractice} aria-pressed={state.practice}>{state.practice?'Practice range · no timer':'60-second challenge'}<small>{state.practice?'Switch to timed':'Switch to practice'}</small></button>}
+  {!flight&&(state.practice||!state.started||state.finished)&&<button className="mode-option" onClick={togglePractice} aria-pressed={state.practice}>{state.practice?'Practice range · no timer':'60-second challenge'}<small>{state.practice?'Start timed challenge':'Switch to practice'}</small></button>}
   {flight&&<button className="mode-option" onClick={toggleGuide} aria-pressed={state.guided}>{state.guided?'Switch to free flight':'Return to sky course'} <small>{state.guided?'Manual controls':'Automatic forward flight'}</small></button>}
  </aside>
  {state.message&&!state.finished&&<div className={'arcade-feedback'+(state.hit?' success':'')} role="status">{state.message}</div>}

@@ -26,7 +26,7 @@ export class RenderBudget {
   const fps=this.frames/this.elapsed;this.frames=0;this.elapsed=0;
   if(this.cooldown>0){this.cooldown--;return false;}
   const old=this.ratio;
-  if(fps<38)this.ratio=Math.max(.65,this.ratio-.15);
+  if(fps<38)this.ratio=Math.max(Math.min(.65,this.maximum),this.ratio-.15);
   else if(fps>57)this.ratio=Math.min(this.maximum,this.ratio+.1);
   if(Math.abs(old-this.ratio)>.01){this.cooldown=2;return true;}return false;
  }

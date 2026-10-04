@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Check,Compass,Settings2,Trophy,X} from 'lucide-react';
-import {DEFAULT_OPTIONS,TOURS,betterRecord,type GameOptions,type PersonalRecord} from '@/lib/experience';
-import {destinations} from '@/lib/world-data';
+import {DEFAULT_OPTIONS,TOURS,betterRecord,cleanJournal,cleanRecords,type GameOptions,type PersonalRecord} from '@/lib/experience';
+import {destinations,npcs} from '@/lib/world-data';
 import type {GameState} from '@/lib/game';
 
 export function ExperienceOptions({value,onChange,onPhoto,onRecenter,challenge}:{value:GameOptions;challenge:boolean;onChange:(v:GameOptions)=>void;onPhoto:()=>void;onRecenter:()=>void}){
@@ -29,14 +29,14 @@ export function TourGuide({id,state,onTravel,onClose,hidden=false}:{hidden?:bool
 
 export function useVisitJournal(state:GameState){
  const [journal,setJournal]=useState<{visited:string[];met:string[]}>({visited:[],met:[]});
- useEffect(()=>{try{const data=JSON.parse(localStorage.getItem('wh-journal-v1')||'{}');if(Array.isArray(data.visited)&&Array.isArray(data.met))setJournal(data);}catch{}},[]);
+ useEffect(()=>{try{setJournal(cleanJournal(JSON.parse(localStorage.getItem('wh-journal-v1')||'{}'),destinations.map(d=>d.id),npcs.map(n=>n.id)));}catch{}},[]);
  const visited=state.visited.join(','),met=state.met.join(',');
  useEffect(()=>{setJournal(old=>{const next={visited:[...new Set([...old.visited,...visited.split(',').filter(Boolean)])],met:[...new Set([...old.met,...met.split(',').filter(Boolean)])]};try{localStorage.setItem('wh-journal-v1',JSON.stringify(next));}catch{}return next;});},[visited,met]);
  return journal;
 }
 export function ChallengeRecords({state,difficulty}:{state:GameState;difficulty:GameOptions['difficulty']}){
  const [records,setRecords]=useState<Record<string,PersonalRecord>>({}),saved=useRef('');
- useEffect(()=>{try{setRecords(JSON.parse(localStorage.getItem('wh-records-v1')||'{}'));}catch{}},[]);
+ useEffect(()=>{try{setRecords(cleanRecords(JSON.parse(localStorage.getItem('wh-records-v1')||'{}')));}catch{}},[]);
  const mode=state.arcade?.mode??'off',finished=mode==='race'?state.race?.finished:state.arcade?.finished;
  useEffect(()=>{if(!finished){saved.current='';return;}const key=mode+'-'+difficulty;if(saved.current===key)return;saved.current=key;const next:PersonalRecord=mode==='race'?{score:0,seconds:state.race!.seconds,rank:state.race!.rank}:{score:state.arcade!.score,seconds:state.arcade!.seconds,cleared:state.arcade!.cleared};setRecords(old=>{if(!betterRecord(next,old[key],mode==='race'))return old;const updated={...old,[key]:next};try{localStorage.setItem('wh-records-v1',JSON.stringify(updated));}catch{}return updated;});},[finished,mode,difficulty,state.race,state.arcade]);
  if(!finished)return null;const record=records[mode+'-'+difficulty];
