@@ -16,7 +16,7 @@ WASD / arrows move; Shift runs; Space jumps; drag looks around; Q / R turn; E in
 
 ## Meshy player asset
 
-The player uses `public/models/trump-detailed-v3.glb`: the original 60,000-triangle textured mesh with skin weights transferred from the supplied 28-joint Meshy rig. This restores facial detail lost in the much coarser animated export. The material is nonmetallic with restrained normal mapping; scene lighting includes softer fill.
+The player uses `public/models/trump-detailed-v4.glb`: the original 60,000-triangle textured mesh with skin weights transferred from the supplied 28-joint Meshy rig. All eight animations are retained. WebP maps reduce the model download from 4.85 MB to 3.25 MB without simplifying geometry. The material is nonmetallic with restrained normal mapping; scene lighting includes softer fill.
 
 Idle averages opposing walking poses into a centered standing stance with slight breathing. Strolling uses the continuous walk cycle at half speed, replacing the long look-around clip whose pauses caused sliding. Normal walking, running, sprinting and gestures retain the supplied skeleton animations. G plays the custom dance, Y YMCA, V victory and B backflip. Hold C to stroll, Shift to run or Shift + C to sprint. Moving cancels gestures.
 

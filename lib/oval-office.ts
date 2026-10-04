@@ -138,7 +138,8 @@ function windows(g: T.Group) {
     for (let i = 0; i < pos.count; i++) { const u = (pos.getX(i) + 1.2) / 2.4, v = (pos.getY(i) + .325) / .65; pos.setY(i, -.65 * Math.sin(u * Math.PI) * (1 - v)); pos.setZ(i, -.09 * Math.sin(u * Math.PI) + .035 * Math.cos(u * 45)); } swag.computeVertexNormals();
     mesh(p, swag, new T.MeshStandardMaterial({ color: 0xe5c47c, side: T.DoubleSide, roughness: .9 }), 0, 4.95, -.36);
     const curve = new T.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => new T.Vector3(-1.2 + i * 2.4 / 32, 4.95 - .65 * Math.sin(i / 32 * Math.PI), -.40)));
-    mesh(p, new T.TubeGeometry(curve, 40, .032, 5, false), C.gold);
+    mesh(p, new T.TubeGeometry(curve, 40, .055, 5, false), 0x54616b);
+    for(const side of [-1,1])box(p,side*1.24,3.98,-.43,.06,1.12,.04,0x54616b);
   }
 }
 function seating(g: T.Group, solids: Solid[]) {
@@ -169,10 +170,12 @@ function coffeeTable(g: T.Group, solids: Solid[]) {
   box(g, 0, .63, -.75, 1.55, .12, 2.15, C.mahogany, .035); box(g, 0, .55, -.75, 1.36, .16, 1.95, C.walnut);
   for (const x of [-.57, .57]) for (const z of [-1.58, .08]) cyl(g, x, .29, z, .055, .54, C.walnut, .075);
   solids.push({ x: 0, z: -.75, w: 1.55, d: 2.15 });
-  const vase = cyl(g, 0, .85, -.75, .24, .30, C.white, .3);
-  for (let i = 0; i < 19; i++) { const a = i * 2.399, r = .34 * Math.sqrt(i / 19), x = Math.cos(a) * r, z = -.75 + Math.sin(a) * r; orb(g, x, 1.03 + .10 * (1 - r), z, .14, .10, .13, i % 3 ? 0xf1ecdc : 0x6687ba); }
-  vase.name = 'Flower arrangement';
  });
+ // Keep tabletop props outside the replaceable furniture socket.
+ const flowers=new T.Group();flowers.name='Oval coffee-table flower arrangement';flowers.position.set(0,.57,-.75);g.add(flowers);
+ cyl(flowers,0,.13,0,.13,.26,C.white,.17);
+ for(let i=0;i<13;i++){const a=i*2.399,r=.20*Math.sqrt(i/13),x=Math.cos(a)*r,z=Math.sin(a)*r;for(let j=0;j<5;j++)orb(flowers,x+Math.cos(j*1.257)*.04,.38+(i%3)*.035,z+Math.sin(j*1.257)*.04,.05,.025,.045,i%3?0xf1ecdc:0x6687ba);}
+
 }
 function resoluteDesk(g: T.Group, solids: Solid[]) {
   const z = 3.25;

@@ -36,3 +36,12 @@ User-provided Meshy_AI_Golden_Presidential_G_0927012820_texture.glb.
 Received 2026-09-27. All 9,965 supplied triangles and baked UVs preserved;
 no geometry simplification. Textures resized/compressed, metre scale and
 animated axle pivots applied. Replaces the first cart export in gameplay.
+
+NATURAL LAWN
+Grass 004 by ambientCG, CC0. https://ambientcg.com/view?id=Grass004
+https://docs.ambientcg.com/license/
+1K albedo and OpenGL normal maps converted to WebP, 1.4-metre scale.
+
+TRUMP CHARACTER v4
+User-provided Meshy geometry, skin and all 8 animation clips preserved.
+WebP texture optimization: 2048 albedo/normal, 1024 ORM; 3,248,344 bytes.

@@ -24,7 +24,9 @@ const entryAngle = (OVAL.door[0] + OVAL.door[1]) / 2;
 for (let offset = -1; offset <= 1; offset += .1) assert(!blocked((OVAL.rx + offset) * Math.cos(entryAngle), (OVAL.rz + offset) * Math.sin(entryAngle)), 'entry has clearance');
 for (const seat of OVAL_SEATS) {
  const obj = room.getObjectByName(seat.name); assert(obj);
- const front = new T.Vector3(0, 0, -1).applyQuaternion(obj.getWorldQuaternion(new T.Quaternion()));
+ // furniturePiece adds a scale/socket wrapper; the seat below it carries yaw.
+ const facing=obj.children.find(child=>child.name===seat.name);assert(facing,'seat geometry retained inside its model socket');
+ const front = new T.Vector3(0, 0, -1).applyQuaternion(facing.getWorldQuaternion(new T.Quaternion()));
  const target = seat.kind === 'sofa' ? new T.Vector3(-seat.x, 0, 0) : new T.Vector3(0, 0, seat.kind === 'president' ? -1 : 1);
  assert(front.dot(target.normalize()) > .99, seat.name + ' faces its intended seating area');
  assert(blocked(seat.x, seat.z), seat.name + ' has collision');

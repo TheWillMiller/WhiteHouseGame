@@ -11,8 +11,18 @@ const box=(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,m:T.M
 /** Physical opening in both ground layers, rather than blue paint over the grass. */
 export function lawnWithPoolOpening(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,color:number){
  const left=POOL.x-POOL.w/2,right=POOL.x+POOL.w/2,north=POOL.z-POOL.d/2,south=POOL.z+POOL.d/2;
- const rect=(a:number,b:number,c:number,e:number)=>box(g,(a+b)/2,y,(c+e)/2,b-a,h,e-c,material(color));
+ const lawn:T.MeshStandardMaterial=g.userData.lawnMaterial??(g.userData.lawnMaterial=new T.MeshStandardMaterial({color,roughness:.95}));
+ const rect=(a:number,b:number,c:number,e:number)=>{const m=box(g,(a+b)/2,y,(c+e)/2,b-a,h,e-c,lawn),p=m.geometry.getAttribute('position'),uv=m.geometry.getAttribute('uv');for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+m.position.x)/1.4,(p.getZ(i)+m.position.z)/1.4);return m;};
  rect(x-w/2,left,z-d/2,z+d/2);rect(right,x+w/2,z-d/2,z+d/2);rect(left,right,z-d/2,north);rect(left,right,south,z+d/2);
+}
+
+/** Shared 1K CC0 maps, with the same world-scale UVs across every pool cut. */
+export async function loadLawnTextures(g:T.Group,pathname:string){
+ const base=pathname.startsWith('/trumpgame')?'/trumpgame/':'/',loader=new T.TextureLoader();
+ const maps=await Promise.all(['color','normal-gl'].map(kind=>loader.loadAsync(base+'textures/grass004-'+kind+'-1k.webp')));
+ if(g.userData.lawnDisposed){maps.forEach(t=>t.dispose());return;}
+ const m=g.userData.lawnMaterial as T.MeshStandardMaterial;for(const t of maps){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}
+ maps[0].colorSpace=T.SRGBColorSpace;m.map=maps[0];m.normalMap=maps[1];m.normalScale.set(.16,.16);m.color.setHex(0xc2ceab);m.needsUpdate=true;
 }
 
 export class GardenWater{
