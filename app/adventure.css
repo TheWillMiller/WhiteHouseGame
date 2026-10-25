@@ -1,0 +1,585 @@
+/* Additions share the game's existing midnight-green and warm-gold palette. */
+.adventure-warning,
+.trail-reward,
+.destination-count {
+  display: block;
+}
+.adventure-desk {
+  color: #f1ead7;
+  min-width: 0;
+}
+.adventure-desk h3 {
+  font: 24px Georgia;
+  margin: 8px 0;
+}
+.adventure-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11px system-ui;
+  letter-spacing: 0.14em;
+  color: #e1c381;
+}
+.trail-invitation {
+  padding: 24px;
+  border: 1px solid #bca16d80;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #20484c, #102c34);
+}
+.trail-invitation p {
+  line-height: 1.65;
+  color: #cbdad3;
+  max-width: 66ch;
+}
+.adventure-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0 12px;
+}
+.adventure-desk button,
+.map-passport,
+.destination-empty button {
+  min-height: 44px;
+  border: 1px solid #a4bdb566;
+  border-radius: 8px;
+  background: #23484a;
+  color: #f6e7bd;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.adventure-actions button:first-child {
+  background: #efd08a;
+  color: #142f35;
+  border-color: #efd08a;
+  font-weight: 650;
+}
+.adventure-desk small {
+  color: #b8cbc4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.return-visit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #93b7a844;
+  border-radius: 12px;
+  background: #14373d;
+}
+.return-visit > div {
+  flex: 1;
+}
+.return-visit h3 {
+  font: 600 16px system-ui;
+  margin: 0;
+}
+.return-visit p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+.return-visit > svg {
+  color: #e6ca88;
+  flex-shrink: 0;
+}
+.passport-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 30px 0 0;
+}
+.passport-heading > span {
+  font-size: 13px;
+  color: #dac590;
+  white-space: nowrap;
+}
+.passport-counts {
+  color: #c2d5cc;
+  font-size: 14px;
+  margin: 8px 0 18px;
+}
+.passport-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.passport-badges > section {
+  display: flex;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #8ca69c3d;
+  border-radius: 12px;
+  background: #102e35;
+}
+.badge-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px dashed #afbeaf88;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 27px;
+  color: #aabbb0;
+}
+.passport-badges .earned {
+  border-color: #d4b56e90;
+  background: #233e3a;
+}
+.earned .badge-symbol {
+  background: #e7cb85;
+  color: #203b37;
+  border: 3px double #52614a;
+}
+.passport-badges h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 15px system-ui;
+  margin: 0;
+}
+.passport-badges p {
+  font-size: 12px;
+  color: #b9ccc2;
+  margin: 6px 0;
+}
+.passport-badges progress {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: 5px;
+  accent-color: #e8c478;
+  margin: 10px 0 6px;
+}
+.passport-badges > section > div {
+  flex: 1;
+  min-width: 0;
+}
+.passport-badges small {
+  letter-spacing: 0.08em;
+}
+.souvenir-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px !important;
+}
+.souvenir-title span {
+  font: 14px system-ui;
+  color: #cfbb84;
+}
+.souvenir-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.souvenir-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 8px;
+  min-height: 144px;
+  border: 1px dashed #81988b66;
+  border-radius: 12px;
+  background: #112e33;
+}
+.souvenir-grid .found {
+  border-style: solid;
+  border-color: #d0b46e88;
+  background: #1c3c3d;
+}
+.souvenir-grid > div > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font: 30px Georgia;
+  color: #8ca49b;
+}
+.souvenir-grid .found > span {
+  color: #f1d18b;
+  background: #e3c37d12;
+}
+.souvenir-grid strong {
+  font-size: 12px;
+}
+.souvenir-grid small {
+  font-size: 11px;
+}
+.adventure-footnote {
+  color: #a7bdb2;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 22px 0 6px;
+}
+.adventure-warning {
+  padding: 12px;
+  border: 1px solid #d1ad77;
+  color: #f1d39d;
+  border-radius: 8px;
+}
+.dialogue-options .adventure-entry {
+  margin: 4px 0 20px;
+}
+.adventure-entry button {
+  width: 100%;
+  border-color: #c4aa6e80 !important;
+  background: linear-gradient(115deg, #28484b, #143238) !important;
+  min-height: 76px;
+}
+.adventure-entry button > svg {
+  color: #ebce8b;
+  flex-shrink: 0;
+}
+.adventure-entry button > div {
+  flex: 1;
+}
+.adventure-entry strong,
+.adventure-entry small {
+  display: block;
+}
+.adventure-entry small {
+  color: #bdcec6;
+  margin-top: 6px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.adventure-entry button > span {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #edd292;
+}
+.welcome .continue-visit {
+  margin-top: 8px;
+  background: #1b4248;
+  color: #f2d89b;
+  border: 1px solid #d0bb8055;
+}
+.map-passport {
+  margin-top: 12px;
+}
+.trail-guide {
+  position: absolute;
+  top: 190px;
+  left: 24px;
+  width: 300px;
+  max-height: calc(100dvh - 360px);
+  overflow: auto;
+  z-index: 13;
+  border: 1px solid #c9ad6d99;
+  border-radius: 14px;
+  background: #102f36f5;
+  padding: 14px;
+  color: #eee6cf;
+  box-shadow: 0 10px 30px #001b2033;
+}
+.trail-top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.trail-top button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  color: #e6cc91;
+  min-height: 44px;
+}
+.trail-top button:first-child {
+  flex: 1;
+  text-align: left;
+  font-size: 12px;
+}
+.trail-top button:first-child span {
+  margin-left: auto;
+  font-size: 20px;
+}
+.trail-top button:last-child {
+  justify-content: center;
+  min-width: 44px;
+}
+.trail-guide h3 {
+  font: 22px Georgia;
+  line-height: 1.2;
+  margin: 8px 0 12px;
+}
+.trail-guide p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #cfddd4;
+  margin: 10px 0;
+}
+.trail-guide .trail-hint {
+  padding: 10px;
+  background: #b9cba612;
+  border-left: 2px solid #d9bd7a;
+  font-size: 13px;
+}
+.trail-buttons {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.trail-buttons button {
+  min-height: 44px;
+  flex: 1;
+  font-size: 12px;
+  background: #23454a;
+  color: #e7d8b1;
+  border: 1px solid #a6b6a949;
+  border-radius: 8px;
+  padding: 6px;
+}
+.collect-souvenir {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #e8c983;
+  border-radius: 8px;
+  color: #183438;
+  background: #edcf8b;
+  font-size: 13px;
+  padding: 10px;
+  font-weight: 600;
+}
+.collect-souvenir:disabled {
+  background: #1c3a3f;
+  color: #adc0b8;
+  border-color: #728c8166;
+  cursor: default;
+}
+.trail-reward {
+  font-size: 12px;
+  color: #b4eed1;
+  line-height: 1.5;
+}
+.trail-reward:not(:empty) {
+  margin-top: 10px;
+}
+.trail-trophy {
+  color: #edce85;
+  margin-top: 10px;
+}
+.trail-guide.collapsed {
+  width: 240px;
+  padding: 4px 10px;
+}
+.photo-mode > .trail-guide {
+  display: none !important;
+}
+.trail-guide button:focus-visible,
+.destination-browser button:focus-visible,
+.destination-browser input:focus-visible,
+.adventure-desk button:focus-visible {
+  outline: 3px solid #87e6d3;
+  outline-offset: 2px;
+}
+.destination-browser {
+  min-width: 0;
+}
+.destination-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #a4b7a960;
+  border-radius: 8px;
+  color: #d5be81;
+  background: #0d2930;
+  min-height: 44px;
+}
+.destination-search input {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: #f3ead4;
+  padding: 12px 0;
+  font: 16px system-ui;
+}
+.destination-search input::placeholder {
+  color: #adc1b6;
+}
+.destination-filters {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0;
+}
+.destination-filters button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #a4b7a944;
+  background: #183a40;
+  color: #cfdcd1;
+  border-radius: 7px;
+  font-size: 12px;
+  padding: 7px 4px;
+}
+.destination-filters button[aria-pressed='true'] {
+  background: #e5c987;
+  color: #173239;
+  border-color: #e5c987;
+}
+.destination-count {
+  font-size: 12px;
+  color: #abc1b4;
+  margin: 10px 0;
+}
+.favorite-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.favorite-shortcuts small {
+  width: 100%;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #cbb781;
+  margin: 6px 0;
+}
+.favorite-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  background: #254647;
+  color: #efd29a;
+  border: 1px solid #c7ad6255;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.adventure-destinations .destination-row {
+  display: flex;
+  border: 1px solid #9eb1a437;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #15343b;
+  margin-bottom: 8px;
+}
+.adventure-destinations .destination-row > button {
+  margin: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+.destination-row > button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.destination-row strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.destination-row strong > svg {
+  color: #9ad3b6;
+  flex-shrink: 0;
+}
+.adventure-destinations .destination-row > .favorite-toggle {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  color: #e5c882;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-left: 1px solid #9eb1a426;
+}
+.destination-empty {
+  padding: 16px;
+  border: 1px dashed #81988b66;
+  border-radius: 10px;
+  color: #c8d5cc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .trail-invitation {
+    padding: 18px;
+  }
+  .passport-badges {
+    grid-template-columns: 1fr;
+  }
+  .souvenir-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .return-visit {
+    flex-wrap: wrap;
+    padding: 14px;
+    gap: 12px;
+  }
+  .return-visit > button {
+    width: 100%;
+  }
+  .passport-heading {
+    align-items: start;
+  }
+  .passport-heading h3 {
+    font-size: 22px;
+  }
+  .passport-heading > span {
+    font-size: 11px;
+  }
+  .adventure-entry button > span {
+    display: none;
+  }
+  .trail-guide {
+    top: 140px;
+    left: 12px;
+    width: calc(100% - 142px);
+    max-height: calc(100dvh - 350px);
+    padding: 10px;
+  }
+  .trail-guide h3 {
+    font-size: 18px;
+  }
+  .trail-guide p {
+    font-size: 12px;
+  }
+  .trail-top button:first-child {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .trail-top button:first-child > svg {
+    display: none;
+  }
+  .trail-guide.collapsed {
+    width: calc(100% - 142px);
+    padding: 3px 8px;
+  }
+  .trail-buttons {
+    gap: 5px;
+  }
+  .trail-buttons button {
+    font-size: 11px;
+  }
+  .collect-souvenir {
+    font-size: 12px;
+  }
+  .destination-browser {
+    margin-top: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .trail-guide {
+    top: 100px;
+    left: 14px;
+    width: 260px;
+    max-height: calc(100dvh - 210px);
+  }
+  .trail-guide.collapsed {
+    width: 230px;
+  }
+}
