@@ -10,6 +10,8 @@ The graphics pass adds beveled character models, sculpted facial features, layer
 
 ## Run
 
+Local putting prototype: **Play > Visit putting practice**, then interact at the green. Three starts, mouse/keyboard/touch aiming, power, strokes, pause, replay and exit are available. See [controls, attribution and validation](docs/putting-prototype-2026-10-30.md). This prototype has not been deployed.
+
 Use Node 22.13 or newer. Run `npm install`, then `npm run dev`. `npm run build` creates the static export in `dist/client`. The site does not require a server database, API key, or external game assets. Audio is synthesized locally and begins muted.
 
 WASD / arrows move; Shift runs; Space jumps; drag looks around; Q / R turn; E interacts; M opens the map. Touch controls are available on phones and tablets. Use the map to travel directly to any modeled destination. Progress counters are per session.

@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Keyboard power/Space shot, visible roll, pause/resume and one-stroke cup capture",
+    "Fast shot passes cup, stops at fringe, repeated click counts once",
+    "Replay/reset, alternate start, Escape exit, re-entry and walking UI restored",
+    "390x844: touch aim/cancel, touch power and putt, cup capture, no horizontal overflow",
+    "844x390 landscape alternate start and scrollable controls"
+  ],
+  "errors": []
+}

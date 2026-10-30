@@ -1,0 +1,31 @@
+Putting prototype adaptations
+
+Source: https://github.com/argentquest/protocol
+Revision: e09e86adae12f0db758ea288523ddad4c10d0be2
+Reviewed: src/game/engine/FixedStepLoop.js, KineticMovementSystem.js,
+ShotGoalSystem.js and kineticMovement.test.js.
+
+lib/putting.ts adapts the fixed-step accumulator, bounded normalized launch,
+constant-drag mean-speed integration and shot-goal rating. Coordinates use x/z
+and seconds; the practice green, swept speed-gated cup capture, UI, and scene
+integration are local additions. No Protocol backend or app is included.
+
+MIT License
+
+Copyright (c) 2026 Eric Silver, ArgentQuest
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
