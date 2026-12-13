@@ -13,22 +13,23 @@ export function SandboxModes({choose,teleport,command}:{choose:(mode:ArcadeMode)
  <button onClick={teleport}><MousePointer2/><div><strong>Click to teleport</strong><span>Tap a floor or path to jump there.</span></div><b>T</b></button>
  </div>;}
 
-export function SandboxHUD({state,choose,race,loading,recover,toggleGuide,toggleAssist}:{state:ArcadeState;choose:(mode:ArcadeMode)=>void;race?:RaceState;loading?:boolean;recover:()=>void;toggleGuide:()=>void;toggleAssist:()=>void}){
+export function SandboxHUD({state,choose,race,loading,recover,toggleGuide,toggleAssist,togglePractice}:{state:ArcadeState;choose:(mode:ArcadeMode)=>void;race?:RaceState;loading?:boolean;recover:()=>void;toggleGuide:()=>void;toggleAssist:()=>void;togglePractice:()=>void}){
  if(state.mode==='race')return <RaceHUD choose={choose} race={race} loading={loading} recover={recover} toggleAssist={toggleAssist}/>;
  const flight=state.mode==='flight',time=Math.ceil(state.seconds),accuracy=state.shots?Math.round(state.hits/state.shots*100):0;
  return <>
  <aside className="sandbox-hud arcade-hud" aria-label={flight?'Sky Rally':'Big Beautiful Shootout'}>
   <div className="sandbox-title"><strong>{flight?'SKY RALLY':'THE SHOOTOUT'}</strong><button onClick={()=>choose(state.mode)} aria-label="Restart challenge" title="Restart"><RotateCcw size={17}/></button><button onClick={()=>choose('off')} aria-label="Exit mode" title="Return to free roam"><X size={18}/></button></div>
-  <div className="sandbox-score"><b>{state.score.toLocaleString()}<small> pts</small></b><span>{flight?`${state.cleared}/${state.totalRings} gates`:`${time}s`}</span></div>
+  <div className="sandbox-score"><b>{state.score.toLocaleString()}<small> pts</small></b><span>{flight?`${state.cleared}/${state.totalRings} gates`:state.practice?'PRACTICE':`${time}s`}</span></div>
   <div className="arcade-progress"><i style={{width:`${flight?state.rings/state.totalRings*100:state.seconds/60*100}%`}}/></div>
   <div className="arcade-stats"><span>{flight?`${time}s flying`:`${['','WARM UP','MOVING TARGETS','BOSS RUSH'][state.wave]}`}</span><span>{state.combo>1?`${state.combo} HIT STREAK`:flight?`${state.missed} missed`:`${accuracy}% accuracy`}</span></div>
   {!flight&&<div className="range-ammo"><span>{state.reload>0?'RELOADING…':`${state.ammo} / 8 SHOTS`}</span><span>{state.cleared} cleared · {state.missed} escaped</span></div>}
+  {!flight&&(state.practice||!state.started||state.finished)&&<button className="mode-option" onClick={togglePractice} aria-pressed={state.practice}>{state.practice?'Practice range · no timer':'60-second challenge'}<small>{state.practice?'Start timed challenge':'Switch to practice'}</small></button>}
   {flight&&<button className="mode-option" onClick={toggleGuide} aria-pressed={state.guided}>{state.guided?'Switch to free flight':'Return to sky course'} <small>{state.guided?'Manual controls':'Automatic forward flight'}</small></button>}
  </aside>
  {state.message&&!state.finished&&<div className={'arcade-feedback'+(state.hit?' success':'')} role="status">{state.message}</div>}
- {!state.started&&!state.finished&&<div className="arcade-start"><strong>{flight?'One stick. Open skies.':'Eight shots. Make them count.'}</strong><p>{flight?'Forward flight is automatic. Steer left/right and up/down through the mint gates. Release to recenter.':'Hold and sweep across the targets. Clear them before the timer bars empty. Three hits break boss armor in the final round.'}</p><small>{flight?'Move the stick or press W to launch · Shift boosts':'Tap / mouse to aim and fire · R reloads · Right stick + RT'}</small></div>}
+ {!state.started&&!state.finished&&<div className="arcade-start"><strong>{flight?'One stick. Open skies.':'Eight shots. Make them count.'}</strong><p>{flight?'Forward flight is automatic. Steer left/right and up/down through the mint gates. Release to recenter.':'Hold and sweep across the targets. Clear them before the timer bars empty. Three hits break boss armor in the final round. Center hits earn a bullseye bonus.'}</p><small>{flight?'Move the stick or press W to launch · Shift boosts':'Tap / mouse to fire · Arrows aim + X fires · R reloads'}</small></div>}
  {flight&&state.started&&state.countdown>0&&state.guided&&<div className="race-countdown">{state.countdown}<small>GET READY</small></div>}
- {flight&&state.next?.behind&&!state.finished&&!state.guided&&<div className="next-ring-marker" style={{left:'50%',top:'32%'}}><b>↶</b><span>Gate behind you<small>{state.nextDistance} m</small></span></div>}
+ {flight&&state.next&&state.started&&!state.finished&&<div className="next-ring-marker" style={{left:state.next.x+'%',top:state.next.y+'%'}}><b>{state.next.behind?'↶':'◇'}</b><span>{state.next.behind?'Turn toward gate':'Gate '+(state.rings+1)}<small>{state.nextDistance} m</small></span></div>}
  {!flight&&<div className={'blaster-reticle'+(state.hit?' hit':'')} style={{left:state.aim.x+'%',top:state.aim.y+'%'}} aria-hidden="true"><i/><i/><i/><i/><b/></div>}
  {state.finished&&<div className="arcade-result"><small>{flight?'FLIGHT COMPLETE':'TIME’S UP'}</small><h2>{state.score.toLocaleString()} <span>points</span></h2><p>{flight?`${state.cleared} of ${state.totalRings} gates · ${time}s`:`${state.hits} hits · ${accuracy}% accuracy`}<br/>Best streak: {state.bestCombo}</p><button onClick={()=>choose(state.mode)}>Play again <RotateCcw size={18}/></button><button className="secondary" onClick={()=>choose('off')}>Back to the grounds</button></div>}
  </>;

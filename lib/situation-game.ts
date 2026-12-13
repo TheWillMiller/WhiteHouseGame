@@ -82,8 +82,8 @@ export class SituationChallenge {
    i.severity=Math.min(100,i.severity+dt*(s.surgeTime>0?0:i.rate*(onSite?.35:1)));
    if(i.severity>=100){i.status='lost';s.lost++;s.confidence=Math.max(0,s.confidence-25);this.log(`Response window missed: ${i.title}.`);for(const t of s.teams)if(t.incident===i.id){t.incident=null;t.returning=4;}}
   }
-  if(s.confidence<=0||s.elapsed>=s.duration){s.phase='lost';this.log(s.confidence<=0?'Response overwhelmed. Review your priorities and try again.':'Shift ended with incidents still open.');}
-  else if(s.resolved+s.lost===s.total){s.phase=s.lost===0?'won':'lost';if(s.phase==='won')s.score+=Math.round((s.duration-s.elapsed)*10);this.log(s.phase==='won'?'All incidents contained. The country can sleep tonight.':'Shift complete. Some communities missed their response window.');}
+  if(s.resolved+s.lost===s.total){s.phase=s.confidence>0&&s.resolved>=Math.ceil(s.total*.75)?'won':'lost';if(s.phase==='won')s.score+=Math.round(Math.max(0,s.duration-s.elapsed)*10);this.log(s.phase==='won'?(s.lost?'Shift stabilized. Review the missed response windows.':'All incidents contained. The country can sleep tonight.'):'Shift complete. Too many response windows were missed.');}
+  else if(s.confidence<=0||s.elapsed>=s.duration){s.phase='lost';this.log(s.confidence<=0?'Response overwhelmed. Review your priorities and try again.':'Shift ended with incidents still open.');}
  }
  snapshot():SituationState{return {...this.state,incidents:this.state.incidents.map(i=>({...i,needs:{...i.needs},remaining:{...i.remaining}})),teams:this.state.teams.map(t=>({...t})),log:this.state.log.map(l=>({...l}))};}
 }

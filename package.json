@@ -6,7 +6,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "vinext dev",
+    "dev": "vinext dev --hostname 127.0.0.1",
     "build": "node --import ./scripts/windows-shutdown.mjs node_modules/vinext/dist/cli.js build",
     "build:domain": "node scripts/build-domain.mjs",
     "deploy:domain": "npm run build:domain && wrangler deploy --config wrangler.trumpgame.jsonc",

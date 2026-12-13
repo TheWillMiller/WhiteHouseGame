@@ -1,8 +1,10 @@
+import {dressActor} from './wardrobe';
 import * as T from 'three';
 import {synchronizeSkin} from './skinning';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-export const TRUMP_MODEL_FILE='models/trump-detailed-v3.glb';
+export const TRUMP_MODEL_FILE='models/trump-detailed-v4.glb';
 export function playerModelUrl(pathname:string){return(pathname==='/trumpgame'||pathname.startsWith('/trumpgame/')?'/trumpgame/':'/')+TRUMP_MODEL_FILE;}
 export type Emote='dance'|'ymca'|'victory'|'backflip';
 export type Locomotion='walk'|'stroll'|'run'|'sprint';
@@ -18,6 +20,7 @@ export function createAnimatedPlayer(scene:T.Group,clips:T.AnimationClip[]):Play
   const bounds=new T.Box3();for(const mesh of meshes){mesh.geometry.computeBoundingBox();bounds.union(mesh.geometry.boundingBox!);}
   const scale=3/(bounds.max.y-bounds.min.y);if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid character bounds');
   scene.scale.setScalar(scale);scene.position.y=-bounds.min.y*scale;object.rotation.y=Math.PI;
+  dressActor(object,'trump');
   const mixer=new T.AnimationMixer(scene),actions=new Map<string,T.AnimationAction>();
   const walking=clips.find(c=>c.name==='walk');if(!walking)throw Error('Missing walking clip');
   // Average opposite phases of the walk, cancelling the stride and arm swing.
@@ -91,4 +94,4 @@ export function createAnimatedPlayer(scene:T.Group,clips:T.AnimationClip[]):Play
     geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());skeletons.forEach(s=>s.dispose());textures.forEach(t=>{t.dispose();(t.image as {close?:()=>void}|undefined)?.close?.();});
   }};
 }
-export async function loadPlayerModel(url:string){const gltf=await new GLTFLoader().loadAsync(url);return createAnimatedPlayer(gltf.scene,gltf.animations);}
+export async function loadPlayerModel(url:string){const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);return createAnimatedPlayer(gltf.scene,gltf.animations);}

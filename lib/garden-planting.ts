@@ -41,7 +41,7 @@ export function roseBed(g:T.Group,x:number,z:number,w:number,d:number){
 export function roseTerrace(g:T.Group,x:number,z:number,w:number,d:number,y=.105){
  const n=256,data=new Uint8Array(n*n*4);for(let py=0;py<n;py++)for(let px=0;px<n;px++){
   const u=(px+py)%128,v=(px-py+512)%128,joint=u<2||v<2,noise=((Math.imul(px+py*n,1103515245)>>>0)%13)-6;
-  for(let c=0;c<3;c++)data[(py*n+px)*4+c]=(joint?181:[231,230,220][c])+noise*.5;data[(py*n+px)*4+3]=255;
+  for(let c=0;c<3;c++)data[(py*n+px)*4+c]=(joint?145:[200,194,183][c])+noise*.5;data[(py*n+px)*4+3]=255;
  }
  const tx=new T.DataTexture(data,n,n);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(w/3,d/3);tx.generateMipmaps=true;tx.minFilter=T.LinearMipmapLinearFilter;tx.anisotropy=4;tx.needsUpdate=true;
  const geo=new T.PlaneGeometry(w,d);geo.rotateX(-Math.PI/2);const floor=new T.Mesh(geo,new T.MeshStandardMaterial({map:tx,roughness:.66}));floor.name='Rose Garden diamond-paver terrace';floor.position.set(x,y,z);floor.receiveShadow=true;g.add(floor);

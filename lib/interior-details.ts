@@ -56,11 +56,13 @@ export function exteriorGallery(g:T.Group){
  // Replace the low window recesses with one connected exhibition wall. The
  // doorway remains an actual opening; new fanlights sit above the portrait row.
  for(const [left,right]of [[-64.25,-58.4],[-55.6,-29.9]])box(g,(left+right)/2,1.635,-21.795,right-left,2.93,.11,0xf2f0e8);
- for(const p of GALLERY_PLACEMENTS)portraitTile(g,p.index,p.x,p.y,p.z,p.width);
+ for(const p of GALLERY_PLACEMENTS){portraitTile(g,p.index,p.x,p.y,p.z,p.width);const h=p.width*1.286;for(const s of [-1,1]){box(g,p.x+s*(p.width/2+.025),p.y,p.z+.018,.045,h+.07,.065,0xc8a24d);box(g,p.x,p.y+s*(h/2+.025),p.z+.018,p.width+.09,.045,.065,0xc8a24d);}box(g,p.x,p.y-h*.77-.24,p.z+.01,p.width,.014,.02,0xba9850);}
  for(const x of [-61,-53.7,-50.2,-46.7,-43.2,-39.7,-36.2,-32.7])fanlight(g,x,2.25,-21.72,.70);
- const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=128;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#b49343';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='86px Georgia';ctx.fillText('THE PRESIDENTIAL WALK OF FAME',1024,64,2000);
- const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const material=new T.MeshStandardMaterial({map:texture,transparent:true,alphaTest:.1,roughness:.55});resources.push(material);
- const title=new T.Mesh(new T.PlaneGeometry(4.8,.24),material);title.position.set(-44,3.00,-21.69);g.add(title);
+ const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=128;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#b49343';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='italic 86px Georgia';ctx.fillText('The Oval Office',1024,64,2000);
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const titleMaterial=new T.MeshStandardMaterial({map:texture,transparent:true,alphaTest:.1,roughness:.55});resources.push(titleMaterial);
+ const title=new T.Mesh(new T.PlaneGeometry(3.8,.28),titleMaterial);title.position.set(-44,3.00,-21.69);g.add(title);
+ for(const x of [-53.7,-50.2,-46.7,-43.2,-39.7,-36.2,-32.7]){box(g,x,2.14,-21.65,1.55,.035,.035,0xbfa04c);for(const side of [-1,1])for(let i=0;i<5;i++){const leaf=new T.Mesh(new T.SphereGeometry(.065,6,4),material(0xc6a24d));leaf.position.set(x+side*(.16+i*.14),2.15+Math.sin(i*.9)*.06,-21.63);leaf.scale.set(1,.45,.28);leaf.rotation.z=side*.45;g.add(leaf);}const light=new T.Mesh(new T.SphereGeometry(.16,12,6,0,Math.PI*2,0,Math.PI/2),material(0xe9e6d5));light.rotation.x=Math.PI;light.position.set(x,3.92,-20.65);g.add(light);}
+
 }
 
 let historicalPhotos:T.MeshStandardMaterial|undefined;

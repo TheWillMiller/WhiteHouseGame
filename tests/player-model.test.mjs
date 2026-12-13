@@ -1,22 +1,25 @@
 import assert from 'node:assert/strict';
 import {NodeIO} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {MeshoptDecoder,MeshoptEncoder} from 'meshoptimizer';
+await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready]);
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 import {WebGLObjects} from 'three/src/renderers/webgl/WebGLObjects.js';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import ts from 'typescript';
 mkdirSync('.qa',{recursive:true});
-writeFileSync('.qa/skinning.mjs',ts.transpileModule(readFileSync('lib/skinning.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
-writeFileSync('.qa/player-model.mjs',ts.transpileModule(readFileSync('lib/player-model.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace("from './skinning'","from './skinning.mjs'"));
+for (const file of ['wardrobe','skinning'])writeFileSync('.qa/'+file+'.mjs',ts.transpileModule(readFileSync('lib/'+file+'.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
+writeFileSync('.qa/player-model.mjs',ts.transpileModule(readFileSync('lib/player-model.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace("from './wardrobe'","from './wardrobe.mjs'").replace("from './skinning'","from './skinning.mjs'"));
 const {createAnimatedPlayer,playerModelUrl}=await import('../.qa/player-model.mjs');
-assert.equal(playerModelUrl('/trumpgame/'),'/trumpgame/models/trump-detailed-v3.glb');assert.equal(playerModelUrl('/'),'/models/trump-detailed-v3.glb');
-const io=new NodeIO(),doc=await io.read('public/models/trump-detailed-v3.glb');
+assert.equal(playerModelUrl('/trumpgame/'),'/trumpgame/models/trump-detailed-v4.glb');assert.equal(playerModelUrl('/'),'/models/trump-detailed-v4.glb');
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder}),doc=await io.read('public/models/trump-detailed-v4.glb');
 const texture=doc.getRoot().listMaterials()[0].getBaseColorTexture().getImage();writeFileSync('.qa/player-texture.jpg',texture);
 assert.equal(doc.getRoot().listSkins()[0].listJoints().length,28);assert.equal(doc.getRoot().listAnimations().length,8);
 for(const a of doc.getRoot().listAnimations())for(const c of a.listChannels())if(c.getTargetNode().getName()==='Hips'&&c.getTargetPath()==='translation'){const v=c.getSampler().getOutput().getArray();for(let i=0;i<v.length;i+=3){assert.equal(v[i],v[0]);assert.equal(v[i+2],v[2]);}}
 // Exercise the real GLTFLoader and AnimationMixer without a browser/image decoder.
 for(const t of doc.getRoot().listTextures())t.dispose();
-const bytes=await io.writeBinary(doc);const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+const bytes=await io.writeBinary(doc);const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
 const model=createAnimatedPlayer(gltf.scene,gltf.animations);let skin;model.object.traverse(o=>{if(o instanceof T.SkinnedMesh)skin=o;});
 assert(skin);const weights=skin.geometry.getAttribute('skinWeight');for(let i=0;i<weights.count;i++)assert(Math.abs(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i)-1)<.002);
 // Regression: holding C must keep alternating the feet even at slow travel speed.

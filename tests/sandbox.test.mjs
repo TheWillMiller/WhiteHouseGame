@@ -23,11 +23,11 @@ arcade.setMode('flight');arcade.guided=false;let p=SKY_ROUTE[2].clone();arcade.f
 for(const ring of SKY_ROUTE){p.copy(ring);arcade.velocity.set(0,0,0);arcade.flight(.016,p,0,0,0,0,false,()=>false);}assert.equal(arcade.score,SKY_ROUTE.length*100);assert(arcade.finished);assert(arcade.rings.every(r=>!r.visible));
 game.startArcade('blaster');assert.equal(game.arcade,arcade,'reuse mode resources');assert(game.firstPerson);assert(!arcade.jetpack.visible);frames();
 const origin=game.camera.position.clone(),target=arcade.targets[2].mesh.position.clone(),direction=target.sub(origin).normalize();
-assert(arcade.fire(origin,direction),'centered shot hits actual target cutout');assert.equal(arcade.score,150);assert.equal(arcade.shots,1);assert(!arcade.fire(origin,direction),'cooldown prevents duplicate shots');assert.equal(arcade.shots,1);arcade.update(.23);
-assert(!arcade.fire(origin,direction,2),'nearer masonry blocks target');assert.equal(arcade.score,150);arcade.update(1);assert(arcade.targets.every(t=>t.mesh.visible),'hit targets respawn');
+assert(arcade.fire(origin,direction),'centered shot hits actual target cutout');assert.equal(arcade.score,200);assert.equal(arcade.shots,1);assert(!arcade.fire(origin,direction),'cooldown prevents duplicate shots');assert.equal(arcade.shots,1);arcade.update(.23);
+assert(!arcade.fire(origin,direction,2),'nearer masonry blocks target');assert.equal(arcade.score,200);arcade.update(1);assert(arcade.targets.every(t=>t.mesh.visible),'hit targets respawn');
 game.pause(true);const seconds=arcade.seconds;frames(60);assert.equal(arcade.seconds,seconds);game.pause(false);
-// Aim the real first-person camera and fire through the held input path.
-arcade.setMode('blaster');const aim=arcade.targets[2].mesh.position.clone().sub(game.camera.position);game.yaw=Math.atan2(aim.x,-aim.z);game.pitch=-Math.atan2(aim.y,Math.hypot(aim.x,aim.z));game.key('KeyX',true);frames(2);assert.equal(arcade.shots,1);assert.equal(arcade.score,150);game.key('KeyX',false);
+// Project the cutout through the actual fixed range camera, then fire the held input.
+arcade.setMode('blaster');frames(1);const aim=arcade.targets[2].mesh.position.clone().project(game.camera);arcade.aim.set(aim.x,aim.y);game.key('KeyX',true);frames(2);assert.equal(arcade.shots,1);assert.equal(arcade.score,200);game.key('KeyX',false);
 arcade.update(61);assert(arcade.finished);assert.equal(arcade.seconds,0);const shots=arcade.shots;game.key('KeyX',true);frames(10);assert.equal(arcade.shots,shots,'no firing after round ends');
 game.travel('oval');assert.equal(arcade.mode,'off');assert(!arcade.world.visible&&!arcade.blaster.visible&&!arcade.jetpack.visible,'map travel clears mode geometry');assert(!game.firstPerson,'previous camera restored');
 game.startArcade('flight');game.startArcade('off');assert.equal(game.zone,'grounds');assert.equal(game.player.position.y,0);assert.equal(game.player.position.z,38);assert.equal(game.stick.y,0);

@@ -1,3 +1,4 @@
+import {glazing,tapestry,medallion} from './decor';
 import {furniturePiece} from './furniture-scale';
 import {furnitureModel} from './furniture-models';
 import * as T from 'three';
@@ -67,7 +68,7 @@ function frame(g: T.Group, x: number, y: number, z: number, w: number, h: number
     for (const side of [-1, 1]) { box(g, x + side * (w / 2 + border / 2), y, z - depth / 2, border, h + border * 2, depth, color); box(g, x, y + side * (h / 2 + border / 2), z - depth / 2, w, border, depth, color); }
   }
 }
-function portrait(g: T.Group, file: string, w: number, h: number, y: number) {
+export function portrait(g: T.Group, file: string, w: number, h: number, y: number) {
   frame(g, 0, y, -.035, w, h);
   const paint = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .91 });
   // No network during scene geometry tests; production loads bundled public-domain art.
@@ -96,10 +97,10 @@ function floor(g: T.Group) {
   const parquet = mesh(g, geo, new T.MeshStandardMaterial({ map: tx, roughness: .61 }), 0, .052, 0); parquet.rotation.x = -Math.PI / 2;
   // Cream oval rug and restrained rust/gold border, following the supplied photos.
   for (const [rx, rz, y, color] of [[4.95, 5.25, .072, 0xb58855], [4.86, 5.16, .079, 0xe7dbc1], [4.62, 4.91, .086, 0xc49567], [4.53, 4.82, .093, 0xeee3ca]]) {
-    const r = cyl(g, 0, y, 0, rx, .012, color); r.geometry.dispose(); r.geometry = new T.CylinderGeometry(rx, rx, .012, 128); r.scale.set(1.24, 1, rz / rx * 1.24);
+    const r = cyl(g, 0, y, 0, rx, .012, color); r.geometry.dispose(); r.geometry = new T.CylinderGeometry(rx, rx, .012, 128); r.scale.set(1.24, 1, rz / rx * 1.24);if(color===0xeee3ca)r.material=tapestry(color);
   }
   for (let i = 0; i < 64; i++) { const a = i * Math.PI / 32; const leaf = orb(g, Math.cos(a) * 4.74 * 1.24, .106, Math.sin(a) * 5.04 * 1.24, .12, .008, .045, 0xbfa371); leaf.rotation.y = -a; }
-  const medallion = cyl(g, 0, .105, 0, 1.32, .01, 0xc39561); medallion.scale.z = 1.05; cyl(g, 0, .112, 0, 1.25, .01, 0xebd8b4);
+  const border = cyl(g, 0, .105, 0, 1.32, .01, 0xc39561); border.scale.z = 1.05; cyl(g, 0, .112, 0, 1.25, .01, 0xebd8b4);medallion(g);
 }
 function shell(g: T.Group, solids: Solid[]) {
   const cuts = [0, ...OVAL.door, ...OVAL.studyDoor, ...OVAL.windows.flatMap(a => [a - OVAL.windowHalf, a + OVAL.windowHalf]), Math.PI * 2].sort((a, b) => a - b);
@@ -123,22 +124,30 @@ function shell(g: T.Group, solids: Solid[]) {
 function windows(g: T.Group) {
   for (const a of OVAL.windows) {
     const p = anchor(g, a, -.025), width = 1.79;
-    const glass = mesh(p, new T.PlaneGeometry(width, 4.4), new T.MeshStandardMaterial({ color: 0x9db8b9, emissive: 0x9bb4aa, emissiveIntensity: .22, roughness: .2 }), 0, 2.53, -.03); glass.rotation.y = Math.PI; glass.userData.cameraBlocker = true;
+    const glass = mesh(p, new T.PlaneGeometry(width, 4.4), glazing(OVAL.windows.indexOf(a)-1), 0, 2.53, -.03); glass.rotation.y = Math.PI; glass.userData.cameraBlocker = true;
     for (const side of [-1, 1]) box(p, side * width / 2, 2.53, -.10, .105, 4.5, .12, C.white);
     for (let row = 0; row <= 5; row++) box(p, 0, .33 + row * .88, -.12, width, .055, .13, C.white);
     box(p, 0, 2.53, -.12, .065, 4.4, .13, C.white); box(p, 0, .32, -.13, width + .22, .13, .4, C.white);
     // Long pleated curtains, with actual scalloped fabric rather than rigid poles.
     for (const side of [-1, 1]) {
-      const geo = new T.PlaneGeometry(.55, 4.42, 18, 8), pos = geo.getAttribute('position');
-      for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.cos((pos.getX(i) + .275) * Math.PI * 18) * .065); geo.computeVertexNormals();
+      const geo = new T.PlaneGeometry(.60, 4.42, 36, 16), pos = geo.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+       const pinch=Math.exp(-(((pos.getY(i)+.52)/.72)**2));
+       pos.setX(i,pos.getX(i)*(1.-.49*pinch)+side*.081*pinch);
+       pos.setZ(i,Math.sin((i%37)*.96)*.071*(1.-.73*pinch)-.046*pinch);
+      } geo.computeVertexNormals();
       const curtain = mesh(p, geo, new T.MeshStandardMaterial({ color: 0xd9b768, side: T.DoubleSide, roughness: .95 }), side * 1.02, 2.52, -.28); curtain.name = 'Pleated gold drape'; curtain.userData.cameraBlocker = true;
+      box(p,side*1.1,2.02,-.364,.351,.085,.112,C.gold,.025);
+      cyl(p,side*1.22,1.77,-.411,.014,.53,C.gold);
+      cyl(p,side*1.22,1.47,-.411,.069,.16,C.gold,.029);
       box(p, side * 1.02, .35, -.30, .58, .035, .13, 0x7c7c63);
     }
     const swag = new T.PlaneGeometry(2.4, .65, 36, 8), pos = swag.getAttribute('position');
     for (let i = 0; i < pos.count; i++) { const u = (pos.getX(i) + 1.2) / 2.4, v = (pos.getY(i) + .325) / .65; pos.setY(i, -.65 * Math.sin(u * Math.PI) * (1 - v)); pos.setZ(i, -.09 * Math.sin(u * Math.PI) + .035 * Math.cos(u * 45)); } swag.computeVertexNormals();
     mesh(p, swag, new T.MeshStandardMaterial({ color: 0xe5c47c, side: T.DoubleSide, roughness: .9 }), 0, 4.95, -.36);
     const curve = new T.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => new T.Vector3(-1.2 + i * 2.4 / 32, 4.95 - .65 * Math.sin(i / 32 * Math.PI), -.40)));
-    mesh(p, new T.TubeGeometry(curve, 40, .032, 5, false), C.gold);
+    mesh(p, new T.TubeGeometry(curve, 40, .055, 5, false), 0x54616b);
+    for(const side of [-1,1])box(p,side*1.24,3.98,-.43,.06,1.12,.04,0x54616b);
   }
 }
 function seating(g: T.Group, solids: Solid[]) {
@@ -169,10 +178,12 @@ function coffeeTable(g: T.Group, solids: Solid[]) {
   box(g, 0, .63, -.75, 1.55, .12, 2.15, C.mahogany, .035); box(g, 0, .55, -.75, 1.36, .16, 1.95, C.walnut);
   for (const x of [-.57, .57]) for (const z of [-1.58, .08]) cyl(g, x, .29, z, .055, .54, C.walnut, .075);
   solids.push({ x: 0, z: -.75, w: 1.55, d: 2.15 });
-  const vase = cyl(g, 0, .85, -.75, .24, .30, C.white, .3);
-  for (let i = 0; i < 19; i++) { const a = i * 2.399, r = .34 * Math.sqrt(i / 19), x = Math.cos(a) * r, z = -.75 + Math.sin(a) * r; orb(g, x, 1.03 + .10 * (1 - r), z, .14, .10, .13, i % 3 ? 0xf1ecdc : 0x6687ba); }
-  vase.name = 'Flower arrangement';
  });
+ // Keep tabletop props outside the replaceable furniture socket.
+ const flowers=new T.Group();flowers.name='Oval coffee-table flower arrangement';flowers.position.set(0,.57,-.75);g.add(flowers);
+ cyl(flowers,0,.13,0,.13,.26,C.white,.17);
+ for(let i=0;i<13;i++){const a=i*2.399,r=.20*Math.sqrt(i/13),x=Math.cos(a)*r,z=Math.sin(a)*r;for(let j=0;j<5;j++)orb(flowers,x+Math.cos(j*1.257)*.04,.38+(i%3)*.035,z+Math.sin(j*1.257)*.04,.05,.025,.045,i%3?0xf1ecdc:0x6687ba);}
+
 }
 function resoluteDesk(g: T.Group, solids: Solid[]) {
   const z = 3.25;
@@ -217,7 +228,16 @@ function wallDecor(g: T.Group) {
 export function buildOvalOffice(parent: T.Group, cx: number, cz: number): Solid[] {
   if (!material(C.wall).map) surfaceMaterials();
   const g = new T.Group(); g.name = 'Oval Office — continuous shell'; g.position.set(cx, 0, cz); parent.add(g);
-  const solids: Solid[] = []; floor(g); shell(g, solids); windows(g); fireplace(g, solids); seating(g, solids); coffeeTable(g, solids); resoluteDesk(g, solids); wallDecor(g);
+  const solids: Solid[] = []; floor(g); shell(g, solids); windows(g);
+  for(const radius of [1.1,1.26,3.98,4.07]){
+   const ring=mesh(g,new T.TorusGeometry(radius,.033,6,96),radius===1.26||radius===4.07?C.gold:C.white,0,5.36,0);
+   ring.rotation.x=Math.PI/2;ring.scale.y=1.09;
+  }
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12;const rose=orb(g,Math.cos(a)*1.49,5.35,Math.sin(a)*1.61,.131,.044,.049,C.gold);rose.rotation.y=-a;
+  }
+  cyl(g,0,5.32,0,.71,.093,C.white);cyl(g,0,5.25,0,.49,.065,C.gold);orb(g,0,5.20,0,.45,.119,.45,0xfff1d1);
+  fireplace(g, solids); seating(g, solids); coffeeTable(g, solids); resoluteDesk(g, solids); wallDecor(g);
   solids.push({ x: (OVAL.rx - .52) * Math.cos(5.78), z: (OVAL.rz - .52) * Math.sin(5.78), w: .88, d: .88 });
   for (const side of [-1, 1]) { const flag = new T.Group(); flag.position.set(side * 4.65, 0, 6.1); flag.rotation.y = side < 0 ? -.35 : Math.PI + .35; g.add(flag); detailedFlag(flag, 0, 0, 0, .70, side > 0); solids.push({ x: side * 4.65, z: 6.1, w: .42, d: .42 }); }
   return solids.map(s => ({ ...s, x: cx + s.x, z: cz + s.z }));

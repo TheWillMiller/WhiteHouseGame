@@ -11,28 +11,46 @@ const box=(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,m:T.M
 /** Physical opening in both ground layers, rather than blue paint over the grass. */
 export function lawnWithPoolOpening(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,color:number){
  const left=POOL.x-POOL.w/2,right=POOL.x+POOL.w/2,north=POOL.z-POOL.d/2,south=POOL.z+POOL.d/2;
- const rect=(a:number,b:number,c:number,e:number)=>box(g,(a+b)/2,y,(c+e)/2,b-a,h,e-c,material(color));
+ const lawn:T.MeshStandardMaterial=g.userData.lawnMaterial??(g.userData.lawnMaterial=new T.MeshStandardMaterial({color,roughness:.95}));
+ mownLawn(lawn);
+ const rect=(a:number,b:number,c:number,e:number)=>{const m=box(g,(a+b)/2,y,(c+e)/2,b-a,h,e-c,lawn),p=m.geometry.getAttribute('position'),uv=m.geometry.getAttribute('uv');for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+m.position.x)/1.4,(p.getZ(i)+m.position.z)/1.4);return m;};
  rect(x-w/2,left,z-d/2,z+d/2);rect(right,x+w/2,z-d/2,z+d/2);rect(left,right,z-d/2,north);rect(left,right,south,z+d/2);
+}
+
+/** Shared 1K CC0 maps, with the same world-scale UVs across every pool cut. */
+export async function loadLawnTextures(g:T.Group,pathname:string){
+ const base=pathname.startsWith('/trumpgame')?'/trumpgame/':'/',loader=new T.TextureLoader();
+ const loaded=await Promise.allSettled(['color','normal-gl'].map(kind=>loader.loadAsync(base+'textures/grass004-'+kind+'-1k.webp')));
+ if(loaded.some(r=>r.status==='rejected')){for(const r of loaded)if(r.status==='fulfilled')r.value.dispose();throw new Error('Lawn maps could not load');}
+ const maps=loaded.map(r=>(r as PromiseFulfilledResult<T.Texture>).value);
+ if(g.userData.lawnDisposed){maps.forEach(t=>t.dispose());return;}
+ const m=g.userData.lawnMaterial as T.MeshStandardMaterial;for(const t of maps){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}
+ maps[0].colorSpace=T.SRGBColorSpace;m.map=maps[0];m.normalMap=maps[1];m.normalScale.set(.28,.28);m.color.setHex(0xc1ecd4);m.needsUpdate=true;
 }
 
 export class GardenWater{
  private time={value:0};private spray:T.Points;private southSpray:T.Points;private acc=0;
  private drops=new Float32Array(780*3);
  constructor(g:T.Group,solids:Solid[]){
-  this.pool(g);this.spray=this.fountain(g,NORTH_FOUNTAIN.x,NORTH_FOUNTAIN.z,NORTH_FOUNTAIN.radius);this.southSpray=this.fountain(g,SOUTH_FOUNTAIN.x,SOUTH_FOUNTAIN.z,SOUTH_FOUNTAIN.radius);this.southSpray.parent!.name='South Lawn fountain beyond the helipad';this.southSpray.geometry=this.southSpray.geometry.clone();
+  this.pool(g,solids);this.spray=this.fountain(g,NORTH_FOUNTAIN.x,NORTH_FOUNTAIN.z,NORTH_FOUNTAIN.radius);this.southSpray=this.fountain(g,SOUTH_FOUNTAIN.x,SOUTH_FOUNTAIN.z,SOUTH_FOUNTAIN.radius);this.southSpray.parent!.name='South Lawn fountain beyond the helipad';this.southSpray.geometry=this.southSpray.geometry.clone();
   solids.push({x:POOL.x,z:POOL.z,w:POOL.w,d:POOL.d,height:.18},{x:NORTH_FOUNTAIN.x,z:NORTH_FOUNTAIN.z,w:10,d:10,height:.6},{x:SOUTH_FOUNTAIN.x,z:SOUTH_FOUNTAIN.z,w:14,d:14,height:.6});
  }
  private water(){
-  const m=new T.MeshStandardMaterial({color:0x619b9e,roughness:.19,metalness:.24,transparent:true,opacity:.68,depthWrite:false});
+  const m=new T.MeshStandardMaterial({color:0x328995,roughness:.19,metalness:.24,transparent:true,opacity:.68,depthWrite:false});
   m.onBeforeCompile=shader=>{shader.uniforms.waterTime=this.time;shader.vertexShader='varying vec3 waterPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPoint = position;');shader.fragmentShader='uniform float waterTime; varying vec3 waterPoint;\n'+shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     float a=waterPoint.x*8.0+waterPoint.z*6.0+waterTime*1.3;
     float b=waterPoint.x*13.0-waterPoint.z*9.0-waterTime*.9;
     normal=normalize(normal+vec3(cos(a)*.06, sin(b)*.06,0.0));`).replace('#include <color_fragment>',`#include <color_fragment>
     float ripple=sin(waterPoint.x*5.0+waterTime)*sin(waterPoint.z*7.0-waterTime*.7);
-    diffuseColor.rgb+=vec3(.035,.06,.06)*ripple;`);};
+    diffuseColor.rgb+=vec3(.035,.06,.06)*ripple;`).replace('#include <opaque_fragment>',`
+    float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+    outgoingLight=mix(outgoingLight,vec3(.45,.78,1.1),.08+fresnel*.63);
+    outgoingLight+=vec3(.54,.79,.81)*pow(max(0.,ripple),9.)*.42;
+    diffuseColor.a+=.21*fresnel;
+    #include <opaque_fragment>`);};
   m.customProgramCacheKey=()=> 'garden-water-v1';return m;
  }
- private pool(parent:T.Group){
+ private pool(parent:T.Group,solids:Solid[]){
   const g=new T.Group();g.name='Recessed swimming pool';parent.add(g);const {x,z,w,d,depth}=POOL;
   const plaster=new T.MeshStandardMaterial({color:0xc0d6cf,roughness:.72}),stone=material(0xe0dccb),tile=material(0x37676e),steel=new T.MeshStandardMaterial({color:0xcad4d5,roughness:.24,metalness:.85});
   box(g,x,-depth,z,w,.12,d,plaster);
@@ -54,7 +72,7 @@ export class GardenWater{
   }
   const geo=new T.PlaneGeometry(w-.18,d-.18);geo.rotateX(-Math.PI/2);const surface=add(g,geo,this.water(),x,-.19,z);surface.name='Pool water below coping';surface.userData.dynamic=true;
   // Canvas chaises with separate seat/back and slender frames, not park benches.
-  for(const zz of [z-5,z,z+5]){const chaise=new T.Group();chaise.position.set(x-w/2-1.8,0,zz);parent.add(chaise);const cloth=material(0xe5dfce);box(chaise,0,.4,0,1,.10,1.75,cloth);const back=box(chaise,0,.78,.92,1,.10,1.1,cloth);back.rotation.x=-.62;for(const xx of [-.48,.48])for(const dz of [-.6,.65])box(chaise,xx,.22,dz,.045,.44,.045,steel);}
+  for(const zz of [z-5,z,z+5]){const chaise=new T.Group();chaise.position.set(x-w/2-1.8,0,zz);parent.add(chaise);solids.push({x:chaise.position.x,z:zz+.25,w:1,d:2.25,height:1.2});const cloth=material(0xe5dfce);box(chaise,0,.4,0,1,.10,1.75,cloth);const back=box(chaise,0,.78,.92,1,.10,1.1,cloth);back.rotation.x=-.62;for(const xx of [-.48,.48])for(const dz of [-.6,.65])box(chaise,xx,.22,dz,.045,.44,.045,steel);}
  }
  private fountain(parent:T.Group,x:number,z:number,r:number){
   const g=new T.Group();g.name='North Lawn spray fountain';g.position.set(x,0,z);parent.add(g);
@@ -79,4 +97,24 @@ export class GardenWater{
    this.drops[j]=Math.cos(a)*radius+Math.sin(i*17+t)*.045;this.drops[j+1]=height;this.drops[j+2]=Math.sin(a)*radius+Math.cos(i*11+t)*.045;
   }this.spray.geometry.attributes.position.needsUpdate=true;const south=this.southSpray.geometry.attributes.position as T.BufferAttribute;for(let i=0;i<south.count;i++)south.setXYZ(i,this.drops[i*3]*1.4,this.drops[i*3+1]*.72,this.drops[i*3+2]*1.4);south.needsUpdate=true;
  }
+}
+
+// Cross-cut stripes share world coordinates across all four pieces of turf.
+// Re-sample the lawn at a larger, rotated scale to soften repeating tiles.
+function mownLawn(m:T.MeshStandardMaterial){
+ m.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 turfXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nturfXZ=position.xz;');
+  shader.fragmentShader='varying vec2 turfXZ;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    vec2 q=mat2(.83,.56,-.56,.83)*turfXZ;
+    float stripes=.108*tanh(3.6*sin(q.x*1.05))+.062*tanh(3.6*sin(q.y*1.05));
+    float variation=sin(q.x*.22+q.y*.14)*sin(q.y*.38)*.055;
+    #ifdef USE_MAP
+      diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,q*.243).rgb*diffuse, .29);
+    #endif
+    diffuseColor.rgb*=vec3(.88,1.16,1.39)*(1.+stripes+variation);
+    float central=1.-smoothstep(1.68,2.38,abs(turfXZ.x));
+    diffuseColor.rgb*=1.-.35*central*step(-4.7,turfXZ.y)*step(turfXZ.y,35.);
+    diffuseColor.rgb*=.62+.38*smoothstep(15.1,15.9,length(turfXZ-vec2(0.,50.)));`);
+ };
+ m.customProgramCacheKey=()=> 'striped-lawn-v1';
 }

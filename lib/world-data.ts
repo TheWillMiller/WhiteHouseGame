@@ -6,7 +6,7 @@ export const floors: {id:Place;label:string}[]=[{id:'grounds',label:'Grounds'},{
 export type Destination={id:string;name:string;short?:string;zone:Place;x:number;z:number;description:string;spawn?:[number,number];room?:{w:number;d:number;color:number;style:string;doors?:{north?:number[];south?:number[];west?:number[];east?:number[]}}};
 export const destinations:Destination[]=[
   ...westDestinations,
-  {id:'situation',name:'Situation Room',short:'Command room',zone:'situation',x:0,z:0,spawn:[0,6.6],description:'West Wing lower level · a public-photo interpretation of the JFK conference room. Use the table to take command.',room:{w:12,d:18,color:0x69412d,style:'command'}},
+  {id:'situation',name:'Situation Room',short:'Command room',zone:'situation',x:0,z:0,spawn:[0,6.6],description:'West Wing lower level · a public-photo interpretation of the JFK conference room. Use the table to take command.',room:{w:12,d:18,color:0x69412d,style:'command',doors:{south:[0]}}},
   {id:'cross-hall',name:'Cross Hall',zone:'state',x:0,z:0,spawn:[0,0],description:'The east-west passage linking the ceremonial rooms',room:{w:2*(BLUE_ROOM.w/2+7),d:6,color:0xe7e0c8,style:'corridor',doors:{north:[0],south:[-STATE_SALON_X,0,STATE_SALON_X],west:[0],east:[0]}}},
 
   {id:'colonnade',name:'Presidential Walk of Fame',short:'Portrait gallery',zone:'grounds',x:-43,z:-20.4,spawn:[-43,-20.4],description:'One gallery in the open West Colonnade: Washington at the Residence end, later terms toward the West Wing'},
@@ -67,6 +67,8 @@ export const npcs:NPC[]=[
  {id:'docent',name:'Taylor, the curator',role:'Residence staff · fictional character',zone:'state',x:20,z:5,hair:0x574433,suit:0x696050,greeting:'Welcome to the East Room. It’s one of the great ceremonial spaces of the house.',topics:[{question:'How does this layout work?',answer:'The East Room occupies the eastern end. The Green, Blue, and Red Rooms run along the south side, with the State Dining Room at the west. The Cross Hall connects them.'},{question:'Is the game historically exact?',answer:'The main relationships come from public plans, but this is an adaptation. Furniture, passage widths, and upper-floor arrangements are simplified. The field guide has our references.'}]},
 ];
 export const sources=[
+ {title:'White House · Colonnade, Rose Garden and Oval entrance (September 2026)',url:'https://www.whitehouse.gov/wp-content/uploads/2026/10/F20260924AH-2241.jpg'},
+ {title:'White House · Blue Room details (September 2026)',url:'https://www.whitehouse.gov/wp-content/uploads/2026/10/P20260924DT-1118.jpg'},
  {title:'White House · Situation Room photo gallery (2025)',url:'https://www.whitehouse.gov/gallery/president-donald-trump-and-his-national-security-team-meet-in-the-situation-room-of-the-white-house/'},
  {title:'White House · Situation Room photograph (February 2026)',url:'https://www.flickr.com/photos/whitehouse/55127462186/'},
  {title:'AP · 2023 Situation Room renovation and public room description',url:'https://apnews.com/article/2662c91507aa4987fad6bc238b8633a4'},

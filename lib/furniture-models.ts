@@ -19,6 +19,7 @@ export class FurnitureModels{
  private worlds=new WeakSet<T.Group>();
  private disposed=false;
  private reflection:T.WebGLRenderTarget|null=null;
+ get environment(){return this.reflection?.texture??null;}
  prepare(renderer:T.WebGLRenderer){
   if(this.reflection||this.disposed)return;
   const generator=new T.PMREMGenerator(renderer),room=new RoomEnvironment();
@@ -36,7 +37,7 @@ export class FurnitureModels{
   // Two decodes at a time keeps first-room entry from saturating mobile memory.
   let next=0,failed=false;await Promise.all(Array.from({length:2},async()=>{while(next<assets.length){const asset=assets[next++];try{
    const source=await this.load(asset,pathname);if(this.disposed)return;source.updateMatrixWorld(true);
-   source.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])if(material instanceof T.MeshStandardMaterial){if(this.reflection){material.envMap=this.reflection.texture;material.envMapIntensity=.45;material.needsUpdate=true;}for(const texture of [material.map,material.normalMap,material.roughnessMap])if(texture)texture.anisotropy=2;}});
+   source.traverse(o=>{if(o instanceof T.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material])if(material instanceof T.MeshStandardMaterial){polish(asset,material);if(this.reflection){material.envMap=this.reflection.texture;material.envMapIntensity=.39;material.needsUpdate=true;}for(const texture of [material.map,material.normalMap,material.roughnessMap])if(texture)texture.anisotropy=4;}});
    const bounds=new T.Box3().setFromObject(source),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
    const matching=sockets.filter(o=>o.userData.modelFurniture.asset===asset),rootInverse=world.matrixWorld.clone().invert();
    const placed=matching.map(socket=>{const spec=socket.userData.modelFurniture as FurnitureSpec;socket.updateWorldMatrix(true,false);const position=socket.getWorldPosition(new T.Vector3());const local=new T.Matrix4().compose(position,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),spec.yaw),new T.Vector3(spec.width/size.x,spec.height/size.y,spec.depth/size.z));return rootInverse.clone().multiply(local).multiply(new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));});
@@ -47,7 +48,7 @@ export class FurnitureModels{
    for(const batch of clusters.values()){
     const origin=new T.Vector3();for(const matrix of batch)origin.add(new T.Vector3().setFromMatrixPosition(matrix));origin.multiplyScalar(1/batch.length);origin.y=0;
     const offset=new T.Matrix4().makeTranslation(-origin.x,0,-origin.z);
-    source.traverse(o=>{if(!(o instanceof T.Mesh))return;const mesh=new T.InstancedMesh(o.geometry,o.material,batch.length);mesh.name='Furniture model: '+asset;mesh.position.copy(origin);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.importedFurniture=true;mesh.userData.distanceCull=34;batch.forEach((m,i)=>mesh.setMatrixAt(i,offset.clone().multiply(m).multiply(o.matrixWorld)));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();world.add(mesh);});
+    source.traverse(o=>{if(!(o instanceof T.Mesh))return;const mesh=new T.InstancedMesh(o.geometry,o.material,batch.length);mesh.name='Furniture model: '+asset;mesh.position.copy(origin);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.importedFurniture=true;mesh.userData.distanceCull=34;batch.forEach((m,i)=>mesh.setMatrixAt(i,offset.clone().multiply(m).multiply(o.matrixWorld)));if(asset==='Sofa_01'||asset==='ArmChair_01')batch.forEach((matrix,i)=>mesh.setColorAt(i,upholstery(world.userData.zone,matrix)));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();world.add(mesh);});
    }
    for(const socket of matching){for(const child of socket.children.slice()){if(child.userData.furnitureProp)continue;child.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});socket.remove(child);}socket.userData.furnitureReady=true;}
    onReady();
@@ -55,4 +56,39 @@ export class FurnitureModels{
   if(failed)this.worlds.delete(world);
  }
  dispose(){this.disposed=true;this.loaded.forEach(disposeResidence);this.loaded.clear();this.cache.clear();this.reflection?.dispose();this.reflection=null;}
+}
+
+function polish(asset:string,m:T.MeshStandardMaterial){
+ if(m.userData.refinished)return;
+ m.userData.refinished=true;
+ const seating=asset==='ArmChair_01'||asset==='Sofa_01';
+ if(seating){
+  m.roughness=.83;
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+   #ifdef USE_COLOR
+    float textile=smoothstep(.028,.13,dot(diffuseColor.rgb,vec3(.24,.67,.09)));
+    diffuseColor.rgb*=mix(vec3(1.32,1.18,1.08),vColor.rgb,textile);
+   #endif`);};
+  m.customProgramCacheKey=()=> 'tailored-fabric-v2';
+ }else if(asset==='resolute-desk'){
+  m.color.multiplyScalar(m.map?1.46:1.15);m.roughness=.4;
+ }else if(/table|desk|Nightstand|Console|cabinet|bookcase|clock/i.test(asset)&&m.map){
+  m.color.multiplyScalar(1.18);m.roughness=Math.min(m.roughness,.66);
+ }
+ if(m.normalMap)m.normalScale.multiplyScalar(.86);
+ if(m.metalness===1&&!m.metalnessMap)m.metalness=.04;
+}
+
+function upholstery(zone:string,matrix:T.Matrix4){
+ const x=matrix.elements[12],z=matrix.elements[14];
+ if(zone==='state'&&z>3){
+  if(Math.abs(x)<6.1)return new T.Color(.17,.44,.84);
+  if(Math.abs(x)<13.1)return x>0?new T.Color(.35,.69,.45):new T.Color(.84,.17,.16);
+ }
+ if(zone==='west'){
+  if(z>6&&x>13)return new T.Color(1.54,1.37,1.05);
+  if(x>20&&x<31&&z<3)return new T.Color(.46,.23,.135);
+  return new T.Color(.28,.48,.71);
+ }
+ return new T.Color(1.19,1.07,.87);
 }

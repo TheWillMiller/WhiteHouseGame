@@ -1,3 +1,4 @@
+import {glazing,tapestry} from './decor';
 import {modelAssembly} from './furniture-models';
 import {furniturePiece,SOFA_HIP,SEATED_HIP} from './furniture-scale';
 import {BLUE_ROOM} from './residence-layout';
@@ -32,9 +33,30 @@ function settee(w:World,x:number,z:number,yaw:number,color:number,width=2.5,gilt
 }
 function chair(w:World,x:number,z:number,yaw:number,color:number,gilt=false){settee(w,x,z,yaw,color,.72,gilt);}
 function table(w:World,x:number,z:number,r=.65){furniturePiece(w.group,w.solids,'State room round table',x,z,[.85,.72,.85],()=>{const g=w.group;cyl(g,x,1.02,z,r,.11,WOOD);cyl(g,x,.57,z,.13,.88,WOOD,.19);for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const foot=box(g,x+Math.cos(a)*.22,.18,z+Math.sin(a)*.22,.58,.12,.12,WOOD);foot.rotation.y=-a;}footprint(w,x,z,r*2,r*2,0,1.08);});}
-function bouquet(g:T.Group,x:number,y:number,z:number){cyl(g,x,y+.15,z,.16,.30,WHITE,.22);for(let i=0;i<9;i++){const a=i*2.4,r=.12+Math.sin(i)*.08,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;const stem=cyl(g,px,y+.4,pz,.012,.35,0x46623c);stem.rotation.z=Math.sin(a)*.3;for(let p=0;p<5;p++){const flower=mesh(g,new T.SphereGeometry(.075,6,4),i%3?0xf2e6d0:0x9eafc7,px+Math.cos(p*1.256)*.055,y+.57,pz+Math.sin(p*1.256)*.055);flower.scale.y=.35;}}}
+function bouquet(g:T.Group,x:number,y:number,z:number){
+ const vase=anchor(g,x,z);
+ vase.position.y=y-.008;
+ const profile=[[.001,.003],[.11,.003],[.105,.053],[.155,.11],[.14,.21],[.089,.27],[.12,.29],[.001,.29]];
+ mesh(vase,new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),18),WHITE);
+ for(const [h,r]of [[.029,.11],[.26,.1],[.29,.121]])cyl(vase,0,h,0,r,.016,GOLD);
+ for(let i=0;i<16;i++){
+  const a=i*2.4,r=Math.sqrt(i/16)*.25,px=Math.cos(a)*r,pz=Math.sin(a)*r,py=.63-.78*r+.033*Math.cos(5*a);
+  const axis=new T.Vector3(px,py-.28,pz);
+  const stem=cyl(vase,px/2,(py+.28)/2,pz/2,.008,axis.length(),0x46623c);
+  stem.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+  const leaf=mesh(vase,new T.SphereGeometry(1,7,4),0x46623c,px,.39+.03*Math.sin(a*3),pz);
+  leaf.scale.set(.124,.025,.055);leaf.rotation.set(.1,-a,.35);
+  const bloom=anchor(vase,px,pz,-a);bloom.position.y=py;bloom.rotation.order='YXZ';bloom.rotation.z=-r*3.7;
+  const tone=i%4===0?0x943448:i%4===1?0xd9ae91:0xf2e6d0;
+  for(let j=0;j<5;j++){
+   const petal=mesh(bloom,new T.SphereGeometry(.057,6,4),tone,Math.cos(j*1.257)*.037,0,Math.sin(j*1.257)*.037);
+   petal.scale.y=.66;
+  }
+  mesh(bloom,new T.IcosahedronGeometry(.046),tone,0,.023,0);
+ }
+}
 function rug(g:T.Group,x:number,z:number,w:number,d:number,color:number,oval=false){
- for(const [inset,y,c]of [[0,.079,0xbea377],[.12,.084,CREAM],[.23,.089,color]] as const){if(oval){const m=cyl(g,x,y,z,w/2-inset,.012,c);m.geometry.dispose();m.geometry=new T.CylinderGeometry(w/2-inset,w/2-inset,.012,96);m.scale.z=(d/2-inset)/(w/2-inset);}else box(g,x,y,z,w-inset*2,.012,d-inset*2,c);}
+ for(const [inset,y,c]of [[0,.079,0xbea377],[.12,.084,CREAM],[.23,.089,color]] as const){if(oval){const m=cyl(g,x,y,z,w/2-inset,.012,c);m.geometry.dispose();m.geometry=new T.CylinderGeometry(w/2-inset,w/2-inset,.012,96);m.scale.z=(d/2-inset)/(w/2-inset);if(inset===.23)m.material=tapestry(c);}else{const layer=box(g,x,y,z,w-inset*2,.012,d-inset*2,c);if(inset===.23)layer.material=tapestry(c);}}
  // Small woven rosettes, kept flat rather than raised ornaments underfoot.
  for(let i=0;i<24;i++){const a=i*Math.PI*2/24,px=x+Math.cos(a)*(w/2-.38),pz=z+Math.sin(a)*(d/2-.38);if(!oval&&Math.abs(Math.cos(a))<.7&&Math.abs(Math.sin(a))<.7)continue;for(let j=0;j<5;j++)cyl(g,px+Math.cos(j*1.256)*.055,.099,pz+Math.sin(j*1.256)*.055,.045,.004,CREAM);}
 }
@@ -45,7 +67,7 @@ function chandelier(g:T.Group,x:number,z:number,r=.72){
 /** Wall detail anchor uses +Z toward the room, so glazing never shares a doorway. */
 function windowBay(g:T.Group,x:number,z:number,yaw:number,color:number,width=1.35){
  const a=anchor(g,x,z,yaw);mark(g,'State room window',x,z);
- box(a,0,2.28,0,width+.23,3.66,.13,WHITE);box(a,0,2.28,.085,width,3.42,.025,0x76918d);
+ box(a,0,2.28,0,width+.23,3.66,.13,WHITE);box(a,0,2.28,.085,width,3.42,.025,0x76918d).material=glazing(Math.round(x+z)%2);
  for(const dx of [-width/2,0,width/2])box(a,dx,2.28,.13,.042,3.44,.035,WHITE);
  for(let j=0;j<6;j++)box(a,0,.58+j*.68,.13,width,.032,.035,WHITE);
  box(a,0,.46,.16,width+.36,.12,.28,WHITE);box(a,0,4.14,.17,width+.66,.13,.25,GOLD);
@@ -106,6 +128,11 @@ export function furnishStateRoom(w:World,d:Destination){
   rug(g,x,z,d.room!.w-1,d.room!.d-1,0x41627a,true);chandelier(g,x,z,.72);
   // The blue is in the textiles; the tour shows cream upper walls and white lower panels.
   for(const a of [Math.PI/2-.47,Math.PI/2,Math.PI/2+.47]){const px=Math.cos(a)*(rx-.25),pz=z+Math.sin(a)*(rz-.25);windowBay(g,px,pz,Math.atan2(-px/rx**2,-(pz-z)/rz**2),0x41627a,1.17);}
+  for(const side of [-1,1]){
+   const a=Math.PI/2+side*.85,px=Math.cos(a)*(rx-.28),pz=z+Math.sin(a)*(rz-.28);
+   const bay=anchor(g,px,pz,Math.atan2(-px/rx**2,-(pz-z)/rz**2));
+   frame(bay,0,2.79,.036,.88,1.23,side<0?'adams':'jefferson');
+  }
   table(w,0,7.55,.61);bouquet(g,0,.8876,7.55);
   chair(w,3.3,6.1,Math.PI/2,0x41627a,true);chair(w,-3,10.6,0,0x41627a,true);
   const ma=4;mantel(w,Math.cos(ma)*(rx-.45),z+Math.sin(ma)*(rz-.45),Math.atan2(-Math.cos(ma)/rx,-Math.sin(ma)/rz),false,undefined,1.5);
@@ -116,6 +143,10 @@ export function furnishStateRoom(w:World,d:Destination){
   const green=d.id==='green',side=green?1:-1,color=green?0x7e9b72:0x953a39;
   rug(g,x,9,5.65,10.3,green?0xc9c0a2:0xd8c2ae);chandelier(g,x,9);
   for(const dx of [-1.65,1.65])windowBay(g,x+dx,14.73,Math.PI,green?0xc9a146:0xe0cf9e,1.4);
+  const gallery=anchor(g,x+side*3.28,9,-side*Math.PI/2);
+  for(const [i,file]of (green?['franklin','washington','lincoln']:['jackson','jefferson','adams']).entries()){
+   frame(gallery,(i-1)*3.1,2.78,0,1.15,1.55,file);
+  }
   cabinet(w,x,14.32);settee(w,x+side*2.55,11.8,side*Math.PI/2,color,2.4);
   chair(w,x-side*2.05,12.1,-side*Math.PI/2,green?0xa76545:0x953a39);
   table(w,x,11.7,.62);bouquet(g,x,.8876,11.7);
@@ -129,7 +160,12 @@ export function furnishStateRoom(w:World,d:Destination){
  for(const dz of [3.05,11.95])windowBay(g,x-6.23,dz,Math.PI/2,0xd2bd81,1.65);
  modelAssembly(g,x,z,{asset:'banquet-table',width:1.85,height:.75,depth:8.5,yaw:0},()=>{const top=soft(g,x,.81,z,1.85,.10,8.5,WOOD);top.name='State Dining banquet table';
  for(const dz of [-2.9,2.9]){box(g,x,.46,z+dz,1.2,.72,.3,WOOD);box(g,x,.16,z+dz,1.45,.11,.52,WOOD);}});footprint(w,x,z,1.85,8.5,0,.86);
- for(let i=0;i<5;i++)for(const side of [-1,1]){const pz=z-3.3+i*1.65;chair(w,x+side*1.36,pz,side*Math.PI/2,0xb7b19b);cyl(g,x+side*.55,.88,pz,.17,.012,WHITE);cyl(g,x+side*.73,.95,pz-.3,.045,.13,0xc7d2ce);}
+ for(let i=0;i<5;i++)for(const side of [-1,1]){const pz=z-3.3+i*1.65;chair(w,x+side*1.36,pz,side*Math.PI/2,0xb7b19b);cyl(g,x+side*.55,.878,pz,.187,.009,GOLD);
+ cyl(g,x+side*.55,.886,pz,.171,.012,WHITE);
+ cyl(g,x+side*.55,.894,pz,.137,.003,CREAM);
+ for(const sign of [-1,1]){box(g,x+side*.55,.88,pz+sign*.215,.235,.012,.018,GOLD);box(g,x+side*.446,.88,pz+sign*.215,.058,.013,.038,GOLD);}
+ const napkin=box(g,x+side*.55,.904,pz,.158,.014,.082,0x273e53);napkin.rotation.y=side*.52;
+ cyl(g,x+side*.34,.92,pz+.23,.032,.105,GOLD);cyl(g,x+side*.73,.95,pz-.3,.045,.13,0xc7d2ce);}
  for(const dz of [-2,0,2])bouquet(g,x,.86,z+dz);
  // Three eagle-base pier tables, placed against walls clear of both door approaches.
  for(const [px,pz,yaw]of [[x-4.1,.65,0],[x+3.9,.65,0],[x,14.25,Math.PI]]){modelAssembly(g,px,pz,{asset:'ClassicConsole_01',width:1.95,height:.99,depth:.69,yaw:yaw+Math.PI},()=>{const a=anchor(g,px,pz,yaw);box(a,0,1.03,0,1.95,.13,.69,WHITE);cyl(a,0,.5,0,.13,.8,GOLD,.2);for(const s of [-1,1]){const wing=mesh(a,new T.SphereGeometry(1,10,6),GOLD,s*.35,.68,0);wing.scale.set(.44,.11,.12);wing.rotation.z=s*.4;}cyl(a,0,.90,.13,.09,.19,GOLD);box(a,0,.15,0,1.18,.12,.51,WOOD);});footprint(w,px,pz,1.95,.69,yaw,1.1);mark(g,'Carved pier console',px,pz);}
