@@ -14,6 +14,18 @@ landmarks.update(.1,new T.Vector3(0,0,25));
 assert(positions.array.some((v,i)=>Math.abs(v-before[i])>.01),'flag actually deforms');
 for(let i=0;i<positions.count;i++)if(Math.abs(before[i*3]+3.81)<.001)assert(Math.abs(positions.getZ(i))<.001,'hoist remains on the pole');
 g.traverse(o=>{if(o.isMesh){assert(o.geometry.attributes.uv,'static batching has consistent attributes');for(const v of o.geometry.attributes.position.array)assert(Number.isFinite(v));}});
+const inlay=pad.getObjectByName('Stone eagle and stars');
+assert(Math.abs(inlay.position.y)<.002,'inlay flush with player and wheel contacts');
+assert.equal(inlay.material.bumpMap.minFilter,T.LinearMipmapLinearFilter);
+for(let frame=0;frame<120;frame++){
+ landmarks.update(.1,new T.Vector3(0,0,55));
+ for(let row=0;row<=16;row++){
+  const i=row*29;
+  assert(Math.abs(positions.getX(i)+3.81)<.001&&positions.getZ(i)===0);
+  assert(positions.getY(i+28)<positions.getY(i)-3,'cloth falls in a light breeze');
+ }
+}
+assert(SOUTH_FLAG.x>8&&SOUTH_FLAG.x<15&&SOUTH_FLAG.z>9,'pole is right of the central path and clear of the drive');
 const blocked=(x,z)=>solids.some(o=>Math.abs(x-o.x)<o.w/2+.3&&Math.abs(z-o.z)<o.d/2+.3);
 assert(blocked(SOUTH_FLAG.x,SOUTH_FLAG.z),'pole blocks walking');
 for(const [i,[x,z]]of PRESS_TENTS.entries()){

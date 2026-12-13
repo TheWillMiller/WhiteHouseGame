@@ -2,16 +2,15 @@ import {GARDENS,WEST_APPROACH,WEST_WALKS,SOUTH_DRIVE,DRIVE_BRANCHES,SOUTH_FOUNTA
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {contactMaterial} from './estate-light';
-import {roseBed} from './garden-planting';
 import {material} from './visuals';
 
 const forestMaterials=new WeakMap<T.Group,T.MeshStandardMaterial>();
 function foliageMaterial(parent:T.Group){
  let m=forestMaterials.get(parent);if(m)return m;
- m=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,side:T.DoubleSide,alphaTest:.38,emissive:0x192c12,emissiveIntensity:.48});forestMaterials.set(parent,m);
+ m=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,side:T.DoubleSide,alphaTest:.38,emissive:0x1d2822,emissiveIntensity:.37});forestMaterials.set(parent,m);
  if(typeof document!=='undefined'&&typeof document.createElementNS==='function'){
   const base=window.location.pathname.startsWith('/trumpgame')?'/trumpgame/':'/';
-  const texture=new T.TextureLoader().load(base+'textures/elm-foliage-v1.webp',()=>{parent.userData.foliageReady=true;for(const layer of parent.children)if(layer.userData.canopyLayer)layer.visible=true;});texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=2;m.map=texture;
+  const texture=new T.TextureLoader().load(base+'textures/elm-foliage-v1.webp',()=>{parent.userData.foliageReady=true;parent.traverse(layer=>{if(layer.userData.canopyLayer)layer.visible=true;});});texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=2;m.map=texture;
  }
  return m;
 }
@@ -19,7 +18,7 @@ function foliageMaterial(parent:T.Group){
 export function gardenTree(parent:T.Group,x:number,z:number,seed:number){
  const group=new T.Group();group.position.set(x,0,z);group.name='Mature garden tree';parent.add(group);
  let s=seed+71;const rand=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
- const height=9+rand()*6+Math.sin(seed*24)*1.4,crown=3.6+rand()*2.2;
+ const height=seed===207?16.8:9+rand()*6+Math.sin(seed*24)*1.4,crown=seed===207?7.9:3.6+rand()*2.2;
  const bark=new T.MeshStandardMaterial({color:0x65574a,roughness:1,map:material(0x69412d).map});
  const trunk=new T.Mesh(new T.CylinderGeometry(.19,.44,height*.70,12),bark);trunk.position.y=height*.35;trunk.castShadow=true;trunk.userData.dynamic=true;group.add(trunk);
  const branches:T.Vector3[]=[];
@@ -33,11 +32,33 @@ export function gardenTree(parent:T.Group,x:number,z:number,seed:number){
  for(let i=0;i<96;i++){
   const center=branches[i%branches.length],a=rand()*Math.PI*2,r=Math.sqrt(rand())*2.25;
   const inner=i%4===1;point.set(center.x*(inner?.43:1)+Math.cos(a)*r,center.y+(rand()-.44)*4.7+(inner?1.3:0),center.z*(inner?.43:1)+Math.sin(a)*r);
-  rotation.setFromEuler(new T.Euler((rand()-.5)*2,rand()*6.28,(rand()-.5)*2));scale.setScalar(.76+rand()*.52);matrix.compose(point,rotation,scale);leaves.setMatrixAt(i,matrix);leaves.setColorAt(i,new T.Color().setRGB(.74+rand()*.18,.75+point.y/height*.44,.80+rand()*.38));
+  rotation.setFromEuler(new T.Euler((rand()-.5)*2,rand()*6.28,(rand()-.5)*2));scale.setScalar(.76+rand()*.52);matrix.compose(point,rotation,scale);leaves.setMatrixAt(i,matrix);leaves.setColorAt(i,new T.Color().setRGB(.50+rand()*.19,.43+point.y/height*.38,.88+rand()*.37));
  }
  const cores=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0x486344,roughness:1,flatShading:false}),24);
  for(let i=0;i<24;i++){const center=branches[i%9];point.set(center.x+(rand()-.5)*2.6,center.y+(rand()-.5)*1.7,center.z+(rand()-.5)*2.6);rotation.identity();scale.set(1.15+rand()*.4,.85+rand()*.6,1.1+rand()*.6);matrix.compose(point,rotation,scale);cores.setMatrixAt(i,matrix);cores.setColorAt(i,new T.Color().setHSL(.25+rand()*.04,.25,.60+rand()*.15));}cores.userData.foliageCore=true;cores.userData.dynamic=true;cores.castShadow=true;cores.receiveShadow=true;cores.computeBoundingSphere();group.add(cores);
  leaves.userData.leafDetail=true;leaves.name='Instanced broadleaf canopy';leaves.castShadow=true;leaves.receiveShadow=true;leaves.userData.dynamic=true;leaves.computeBoundingSphere();group.add(leaves);
+ // Magnolias flank the south steps. Shorter, denser tiers of leaves
+ // taper toward the top and skirt the original high canopy.
+ const magnolia=seed===122||seed===126;
+ const spreading=seed===207;
+ if(magnolia||spreading){
+  const layers=spreading?320:224;
+  const extra=new T.InstancedMesh(new T.PlaneGeometry(1,1),foliageMaterial(parent),layers);
+  extra.userData.dynamic=true;extra.name='Layered evergreen crown';
+  extra.castShadow=extra.receiveShadow=true;
+  for(let i=0;i<layers;i++){
+   const h=rand(), angle=i*2.39996, width=(spreading?8.8:5.5)*(.54+.52*Math.sin((h+.1)*3.4));
+   const r=width*(.25+.75*Math.sqrt(rand()));
+   const y=spreading?4+h*12:1.8+h*10.5;
+   point.set(Math.cos(angle)*r,y,Math.sin(angle)*r*.85);
+   rotation.setFromEuler(new T.Euler(rand()*.95-.475,angle+rand()*1.3,(rand()-.5)*1.9));
+   scale.setScalar((spreading?4.65:2.94)*(.8+rand()*.5));
+   extra.setMatrixAt(i,matrix.compose(point,rotation,scale));
+   extra.setColorAt(i,new T.Color().setRGB(.46,.56,.74).multiplyScalar((.36+.6*h+.21*rand())*(.6+.65*r/width)));
+  }
+  extra.computeBoundingSphere();extra.visible=!!parent.userData.foliageReady;extra.userData.canopyLayer=true;
+  group.add(extra);
+ }
  group.userData.distanceCull=155;
  return group;
 }
@@ -180,12 +201,20 @@ export function estatePlanting(g:T.Group){
   for(const [x,z,r] of [[17,-6,1.65],[23,-12.5,1.25],[23,-42.5,1.22],[7,-54,1.05]]){
    for(let i=0;i<19;i++)clusters.push([side*x+Math.cos(i*2.4)*r*Math.sqrt(i/19),z+Math.sin(i*2.4)*r*Math.sqrt(i/19),.55+random()*.38]);
   }
-  // Low seasonal plantings along the south approach leave the grass open.
-  for(const z of [10,29]){
-   roseBed(g,side*2.38,z,.94,5.8);
-   for(const end of [-1,1])clusters.push([side*2.38,z+end*3.08,.96]);
-   shadeAreas.push([side*2.38,z,2.65,11,.015]);
+  // Preserve the uninterrupted open turf along the stone approach.
+  // Layer dark boxwood, mounded shrubs and specimen trees at the facade.
+  for(const [a,b,z,h] of [[7.7,23.5,-1.1,1.03],[11.5,24,-10.4,1.27],[25.6,32.5,-.4,1.04]]){
+   for(let x=a;x<b;x+=.46)clusters.push([side*x,z+random()*.12,h*(.96+random()*.07)]);
+   shadeAreas.push([side*(a+b)/2,z,(b-a)*1.84,3.25,.015]);
   }
+  for(const [x,z,h,r] of [[7.2,-5,1.35,1.3],[9.8,-6.2,2.7,1.6],[12,-8.7,4.7,1.45],[14.1,-5.1,2.1,1.56],[21,-4,2.3,2.1],[24,-8,3.9,1.7]]){
+   for(let j=0;j<24;j++){
+    const f=Math.sqrt(j/24);
+    clusters.push([side*(x+Math.cos(j*2.4)*r*f),z+Math.sin(j*2.4)*r*f,h*(1.04-f*f*.7)]);
+   }
+   shadeAreas.push([side*x,z,r*3.1,r*3.1,.015]);
+  }
+
  }
  const bushes=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,clusters.length*7);
  bushes.name='Foundation boxwoods';bushes.userData.dynamic=true;bushes.userData.canopyLayer=true;
@@ -196,7 +225,7 @@ export function estatePlanting(g:T.Group){
    dummy.position.set(x+Math.cos(a)*r,h*.49+.09,z+Math.sin(a)*r);
    dummy.rotation.set(i<5?random()*.52:1.15,a,random()*.24);
    dummy.scale.set(h*1.12,h,1);dummy.updateMatrix();
-   bushes.setMatrixAt(k*7+i,dummy.matrix);bushes.setColorAt(k*7+i,shade.setRGB(.48+random()*.22,.73+random()*.28,.69));
+   bushes.setMatrixAt(k*7+i,dummy.matrix);bushes.setColorAt(k*7+i,shade.setRGB(.34+random()*.16,.42+random()*.16,.64));
   }
  });
  bushes.visible=!!g.userData.foliageReady;bushes.computeBoundingSphere();g.add(bushes);
@@ -211,7 +240,7 @@ export function estatePlanting(g:T.Group){
    dummy.position.set(x+random()*6,layer<3?3:h*.63,z+random()*6);
    dummy.rotation.set(.06,Math.PI/2-a+(layer%3-1)*.88,random()*.54-.27);dummy.scale.set(size*1.2,size,1);dummy.updateMatrix();
    backdrop.setMatrixAt(i*6+layer,dummy.matrix);
-   backdrop.setColorAt(i*6+layer,shade.setRGB(.44+random()*.47,.65+random()*.46,.55+random()*.53));
+   backdrop.setColorAt(i*6+layer,shade.setRGB(.36+random()*.34,.4+random()*.41,.72+random()*.5));
   }
  }
  backdrop.computeBoundingSphere();backdrop.visible=!!g.userData.foliageReady;g.add(backdrop);

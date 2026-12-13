@@ -20,3 +20,10 @@ https://www.whitehousehistory.org/galleries/beyond-the-press-room
 The pad diameter and flagpole height follow reported dimensions. Positions,
 planting, tent count, individual equipment and fabric details are photo-led
 game adaptations, not surveyed measurements or a depiction of live operations.
+
+December 13, 2026 update
+The view north from the helipad was refined using a reference photo supplied by the
+project owner. The game draws the seal from the same vector at 2048 pixels,
+with a procedural granite surface and individual stone courses. The flag,
+landscape and surrounding architecture are 3D interpretations. The reference
+photo is not bundled with the game.

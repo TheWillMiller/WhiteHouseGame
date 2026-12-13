@@ -106,12 +106,12 @@ function mownLawn(m:T.MeshStandardMaterial){
   shader.vertexShader='varying vec2 turfXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nturfXZ=position.xz;');
   shader.fragmentShader='varying vec2 turfXZ;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec2 q=mat2(.83,.56,-.56,.83)*turfXZ;
-    float stripes=.108*tanh(3.6*sin(q.x*1.05))+.062*tanh(3.6*sin(q.y*1.05));
+    float stripes=.064*tanh(2.7*sin(q.x*1.05))+.041*tanh(2.7*sin(q.y*1.05));
     float variation=sin(q.x*.22+q.y*.14)*sin(q.y*.38)*.055;
     #ifdef USE_MAP
       diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,q*.243).rgb*diffuse, .29);
     #endif
-    diffuseColor.rgb*=vec3(.88,1.16,1.39)*(1.+stripes+variation);
+    diffuseColor.rgb*=vec3(.72,.88,1.21)*(1.+stripes+variation);
     float central=1.-smoothstep(1.68,2.38,abs(turfXZ.x));
     diffuseColor.rgb*=1.-.35*central*step(-4.7,turfXZ.y)*step(turfXZ.y,35.);
     diffuseColor.rgb*=.62+.38*smoothstep(15.1,15.9,length(turfXZ-vec2(0.,50.)));`);

@@ -36,16 +36,19 @@ async function finishExterior(scene:T.Group,url:string){
     if(abs(facadePoint.x)<11.5 && facadePoint.z>-13.9 &&
         (facadePoint.y<5.25 || (facadePoint.y>8.75 && facadePoint.y<10.75))) glass*=.17;
     float pale = smoothstep(.11,.29,shade) * (1.-smoothstep(.015,.07,abs(diffuseColor.r-diffuseColor.b)));
-    diffuseColor.rgb *= mix(vec3(1.19),vec3(2.59,2.55,2.46),pale);
-    diffuseColor.rgb += glass*vec3(.018,.033,.049);
+    diffuseColor.rgb *= mix(vec3(1.19),vec3(2.23,2.21,2.16),pale);
+    diffuseColor.rgb += glass*vec3(.008,.012,.017);
     diffuseColor.rgb *= mix(.76,1.,smoothstep(.04,1.2,facadePoint.y));`)
    .replace('#include <opaque_fragment>',`
     vec3 ray = reflect(-normalize(vViewPosition),normal);
     float horizon = smoothstep(-.17,.21,(vec4(ray,0.)*viewMatrix).y);
     float gleam = pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
     float canopy=sin(facadePoint.x*2.+facadePoint.z+ray.x*5.)*.5+.5;
-    vec3 reflection=mix(vec3(.014,.032,.037)+canopy*vec3(.009,.018,.013),vec3(.053,.104,.172),horizon);
-    outgoingLight += glass * (reflection + gleam*vec3(.13,.21,.27));
+    vec3 reflection=mix(vec3(.014,.032,.037)+canopy*vec3(.009,.018,.013),vec3(.030,.048,.068),horizon);
+    float recess=1.-smoothstep(-14.5,-10.7,facadePoint.z);
+    float portico=(1.-smoothstep(8.65,10.2,abs(facadePoint.x)))*smoothstep(-19.,-14.,facadePoint.z);
+    outgoingLight*=1.-recess*portico*(1.-smoothstep(12.4,14.5,facadePoint.y))*.43;
+    outgoingLight += glass * (reflection + gleam*vec3(.08,.12,.15));
     #include <opaque_fragment>`);
  };
  m.customProgramCacheKey=()=> 'estate-limestone-v1';

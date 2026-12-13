@@ -28,7 +28,7 @@ export const WEST_PORTICO={x:-89,z:-23.5,w:10.6,d:8.2,height:.18};
 // Photo-based placements within the game's existing approximate estate scale.
 // Beyond the South Drive, with lawn between the residence and landing circle.
 export const HELIPAD={x:0,z:50,radius:15.24}; // Reported 100 ft diameter.
-export const SOUTH_FLAG={x:18,z:19,height:26.8224}; // East of the approach, beside the drive.
+export const SOUTH_FLAG={x:11.8,z:13.8,height:26.8224}; // East of the approach, beside the drive.
 // Pebble Beach follows the west side of the North Drive, perpendicular to the facade.
 export const PRESS_TENTS=[[-117,-43],[-117,-49],[-117,-55],[-117,-61]] as const;
 export const PRESS_TENT_YAW=Math.PI/2; // Open fronts face east toward the residence.

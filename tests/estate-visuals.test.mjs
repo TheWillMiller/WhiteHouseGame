@@ -40,11 +40,22 @@ const s = new T.Scene(),
 s.add(sky);
 sunlight(s, renderer, hemi, sun, true, false, false);
 const day = sky.material.uniforms.sunPosition.value.y;
+const directSun = sun.intensity;
+const { cleanOptions, DEFAULT_OPTIONS } = await import('../.qa/experience.mjs');
+assert.equal(DEFAULT_OPTIONS.daylight, 'overcast');
+for (const daylight of ['day','overcast','golden']) {
+  assert.equal(cleanOptions({daylight}).daylight, daylight);
+}
+sunlight(s,renderer,hemi,sun,true,false,false,true);
+assert(sky.material.uniforms.overcast.value);
+assert(sun.intensity < directSun && hemi.intensity > sun.intensity);
+assert(sky.material.fragmentShader.includes('if (overcast)'));
 assert.equal(sun.shadow.mapSize.x, 1024);
 assert(sky.material.fragmentShader.includes('lightCloud'));
 sunlight(s, renderer, hemi, sun, true, true, true);
 assert(sky.material.uniforms.sunPosition.value.y < day);
 assert.equal(sun.shadow.mapSize.x, 2048);
+assert(!sky.material.uniforms.overcast.value);
 sunlight(s, renderer, hemi, sun, false, true, false);
 assert.equal(s.fog, null);
 assert.equal(sun.shadow.mapSize.x, 1024);

@@ -2,7 +2,8 @@ import * as T from 'three';
 import {material} from './visuals';
 export type Worksite={update:(dt:number)=>void;signal:()=>string;phase:()=>string};
 function block(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,color:number){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
-export function buildWorksite(g:T.Group):Worksite{
+export function buildWorksite(g:T.Group,solids:{x:number;z:number;w:number;d:number;height?:number}[]):Worksite{
+ eastBays(g,solids);skyline(g);
  const crane=new T.Group();crane.position.set(106,0,-8);crane.name='Working tower crane';g.add(crane);
  for(const x of [-.7,.7])for(const z of [-.7,.7])block(crane,x,16,z,.22,32,.22,0xd4a03b);
  for(let y=1;y<32;y+=2){for(const z of [-.7,.7]){block(crane,0,y,z,1.6,.15,.15,0xe0aa37);const brace=block(crane,0,y+.8,z,1.9,.12,.12,0xd4a03b);brace.rotation.z=.87;}}
@@ -19,4 +20,73 @@ export function buildWorksite(g:T.Group):Worksite{
  const phase=()=>{const t=time%24;return t<8?'Lifting structural steel':t<16?'Crane slewing to the frame':'Lowering the next beam';};
  const update=(dt:number)=>{time+=dt;const t=time%24,raise=t<8?t/8:t<16?1:1-(t-16)/8,ease=raise*raise*(3-2*raise);jib.rotation.y=.12+Math.sin(time*Math.PI/24)*.2;carriage.position.x=-16-Math.sin(time*Math.PI/24)*3;const length=22-ease*11;cable.scale.y=length/16;cable.position.y=-length/2;load.position.y=-length;load.rotation.y=Math.sin(time*.5)*.05;upper.rotation.y=.25+Math.sin(time*.22)*.28;boom.rotation.x=1.05+Math.sin(time*.7)*.22;stick.rotation.x=1.45+Math.sin(time*.7+.8)*.45;bucket.rotation.x=.4+Math.sin(time*.7+1.3)*.35;};
  update(0);return{update,phase,signal(){time=0;return 'Lift signaled. Watch the crane raise, slew and lower the steel beam.';}};
+}
+// The lawn-facing side of the connecting structure is in shadow behind
+// the exposed columns. All fixed parts merge into the estate batches.
+function eastBays(g:T.Group,solids:{x:number;z:number;w:number;d:number;height?:number}[]){
+ const concrete=0xb4b6b0,blue=0x346593,dark=0x3d4547,trim=0xd2d1ca;
+ block(g,41,12.07,-27.3,31.9,.33,14.6,concrete);
+ block(g,41,11.8,-20.1,31.9,.3,.5,trim);
+ block(g,41,8.14,-32.8,31.9,6.75,.25,dark);
+ block(g,41,4.87,-20.1,31.9,.26,.46,trim);
+ for(let x=26;x<56;x+=2){
+  block(g,x,12.76,-20,.06,1.25,.06,dark);
+  block(g,x,5.37,-19.96,.06,1.05,.06,dark);
+  if((x-26)%8!==0){
+   block(g,x,8.25,-20.2,.135,6.85,.19,concrete);
+   block(g,x,11.63,-25,.15,.33,9.6,dark);
+  }
+ }
+ for(const [x,len] of [[29,7.6],[43,18],[54,4]]){
+  block(g,x,12.68,-20.04,len,.79,.042,blue);
+  block(g,x,13.19,-20.04,len,.044,.05,trim);
+  block(g,x,5.32,-20.02,len,.67,.044,blue);
+ }
+ // Temporary hoarding, with recessed panels and returns at each end.
+ for(let i=0;i<11;i++){
+  const x=27+i*2.6;
+  block(g,x,1.17,-17.65,2.62,2.34,.11,0xb8bab5);
+  block(g,x,1.19,-17.56,2.23,1.71,.095,trim);
+  block(g,x-1.28,1.25,-17.55,.16,2.5,.22,trim);
+ }
+ block(g,40,2.36,-17.6,28.7,.12,.22,trim);
+ solids.push({x:40,z:-17.6,w:28.7,d:.28,height:2.5});
+ // A stowed mobile lift behind the barrier, separate from the working crane.
+ const ochre=0xd99432,black=0x303337;
+ block(g,51,1.74,-19.04,5.65,1.28,2.1,ochre);
+ block(g,52.7,2.92,-19,1.82,1.24,1.88,ochre);
+ block(g,52.88,3.16,-18.02,1.41,.71,.1,0x2d4148);
+ const arm=(x:number,y:number,l:number,h:number,col:number,z=-19.25)=>{
+  const part=block(g,x,y,z,l,h,.59,col);
+  part.rotation.z=-1.16;
+ };
+ arm(49.5,6.89,10,.97,ochre);
+ arm(47.02,12.57,3,.64,black);
+ arm(49.58,6.44,7,.18,trim,-18.75);
+ block(g,46.35,13.88,-19.25,.72,.67,.88,ochre);
+ solids.push({x:51,z:-19,w:5.7,d:2.05,height:3.54});
+}
+
+// Distant brick rooflines rise behind the trees beyond the playable estate.
+function skyline(g:T.Group){
+ const city=new T.Group();city.name='Distant rooflines';city.userData.mapExclude=true;
+ const body=new T.MeshStandardMaterial({color:0x79423b,roughness:.9,fog:false});
+ body.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 street;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nstreet=position;');
+  shader.fragmentShader='varying vec3 street;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 cell=vec2(street.x+street.z,street.y)/vec2(3.,4.);
+   vec2 bay=abs(fract(cell)-.5);
+   float pane=(1.-step(.209,bay.x))*(1.-step(.32,bay.y));
+   vec3 glass=mix(vec3(.015,.025,.038),vec3(.046,.078,.104),fract(dot(floor(cell),vec2(.13,.34))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,glass,pane);
+   diffuseColor.rgb*=1.-.27*step(.465,bay.y);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.25,.28),.16);`);
+ };
+ for(const [x,z,w,h] of [[-125,-148,51,25],[-94,-156,21,22],[103,-158,56,24]]){
+  const facade=new T.Mesh(new T.BoxGeometry(w,h,22),body);facade.position.set(x,h*.5,z);city.add(facade);
+  block(city,x,h+.31,z,w+.4,.62,22.5,0x545759);
+  block(city,x-5,h+1.28,z,w*.6,1.49,16,0x505253);
+ }
+ g.add(city);
 }

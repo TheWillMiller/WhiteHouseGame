@@ -6,9 +6,19 @@
 
 Start on the South Lawn as Donald Trump. Walk up to the South Portico, take the gold golf cart around the grounds, or open the map and jump straight to the Oval Office. The game runs in a browser with WebGL 2.
 
-**Version 41 · December 13, 2026** includes 68 destinations and 14 characters to meet across seven maps. Explore the grounds, West Wing, Situation Room and four floors of the residence. The three guided tours cover the estate, the ceremonial rooms and a day in the West Wing.
+**Version 42 · December 13, 2026** includes 68 destinations and 14 characters to meet across seven maps. Explore the grounds, West Wing, Situation Room and four floors of the residence. The three guided tours cover the estate, the ceremonial rooms and a day in the West Wing.
 
-## What changed in Version 41
+## Version 42 on the South Lawn
+
+Walk to the south edge of the presidential seal and look back toward the White House. The inlaid eagle sits in rings of blue-gray stone. The path to the South Portico now crosses an open lawn, with magnolias, clipped hedges and a lower-hanging flag to the east. Look beyond the flag for the construction crew’s screened decks and yellow lift.
+
+![View north across the presidential seal toward the South Portico](docs/south-lawn-v42.webp)
+
+For this in-game view, we positioned the camera to match the reference photo and kept the cart and nearby staff out of frame. The photo guided the lighting, landscaping and proportions. The buildings, flag, player and paving are rendered in 3D.
+
+New players start in **Overcast** light. Existing players keep their saved lighting choice. Use **Options → Outdoor light** or the lighting button in **Photo mode** to switch between Overcast, Clear afternoon and Golden hour.
+
+## Version 41 visual upgrades
 
 - **Grounds and buildings.** Mowing stripes, rose borders, layered trees, paving and water reflections give the grounds more depth. The residence and West Wing have shaded recesses and sky reflections in the glass.
 - **Rooms and furniture.** Look for the carved Resolute Desk, Cabinet Room place settings, room-specific upholstery, woven rugs, floral arrangements and framed portraits. The windows use a view rendered from the game's grounds.
@@ -71,7 +81,7 @@ node tests/world.test.cjs
 for suite in tests/*.test.mjs; do node "$suite"; done
 ```
 
-The tests cover navigation, collision geometry, dialogue, cameras, seating, furniture loading, character rigs, controller input and game modes. The visual checks validate the two facade shading files, lighting settings, accessory cleanup and all 15 character portraits. For a live graphics check, load the South Lawn, enter the Oval Office and Cabinet Room, switch the lighting and try photo mode on a WebGL 2 device.
+The tests cover navigation, collision geometry, dialogue, cameras, seating, furniture loading, character rigs, controller input and game modes. The visual checks validate the two facade shading files, lighting settings, accessory cleanup and all 15 character portraits. For a live graphics check, load the South Lawn, enter the Oval Office and Cabinet Room, compare all three lighting settings and try photo mode on a WebGL 2 device.
 
 ## Models and artwork
 

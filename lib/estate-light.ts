@@ -9,6 +9,7 @@ export function estateSky() {
   sky.userData.dynamic = sky.userData.mapExclude = true;
   sky.frustumCulled = false;
   const u = sky.material.uniforms;
+  u.overcast = { value: false };
   u.sunPosition.value.set(-35, 48, 38);
   u.cloudScale.value = 0.00062;
   u.cloudElevation.value = 0.36;
@@ -16,6 +17,30 @@ export function estateSky() {
   u.cloudDensity.value = 0.4;
   u.cloudSpeed.value = 0.000006;
   sky.material.fragmentShader = sky.material.fragmentShader
+    .replace('uniform float cloudCoverage;', 'uniform float cloudCoverage; uniform bool overcast;')
+    .replace('if ( direction.y > 0.0 && cloudCoverage > 0.0 ) {', `
+    if (overcast) {
+      // Project the cloud banks around the entire horizon. Rotate each
+      // octave to avoid a regular grid at low grazing angles.
+      float up = max(0., direction.y);
+      vec2 air = direction.xz / (up + .32);
+      vec2 drift = vec2(.0017, .0008)*time;
+      vec2 p = air * 1.37 + drift + vec2(3.41,-1.56);
+      float bank = noise(p*.59-4.13);
+      p += vec2(bank,noise(p+13.2))*.32;
+      float cloud = 0., amplitude = .57;
+      for(int i=0; i<7; ++i) {
+        cloud += noise(p)*amplitude;
+        p = mat2(1.59,1.27,-1.27,1.59)*p + vec2(8.2,-6.2) + drift;
+        amplitude *= .58;
+      }
+      float depth = smoothstep(-.5,.6,cloud+bank*.46);
+      float bloom = pow(max(0.,dot(direction,normalize(vec3(-.22,.35,-1.)))),9.);
+      vec3 grey = mix(vec3(.24,.289,.343),vec3(.065,.083,.104),depth);
+      grey += vec3(.337,.246,.105)*bloom*(1.-depth*.86);
+      vec3 mist = mix(vec3(.27,.30,.325), vec3(.35,.33,.269),bloom);
+      texColor = mix(mist,grey,smoothstep(.0,.18,up));
+    } else if ( direction.y > 0.0 && cloudCoverage > 0.0 ) {`)
     .replace('direction.y * elevation', '(direction.y + .145) * elevation')
     .replace(
       'cloudMask *= horizonFade;',
@@ -49,17 +74,27 @@ export function sunlight(
   outdoor: boolean,
   golden: boolean,
   high: boolean,
+  cloudy = false,
 ) {
   const evening = outdoor && golden;
-  const haze = evening ? 0xf4cda7 : 0xc6dff2;
+  const overcast = outdoor && cloudy && !evening;
+  const haze = overcast ? 0xb6bfc4 : evening ? 0xf4cda7 : 0xc6dff2;
   scene.background = new T.Color(outdoor ? haze : 0xabb9b7);
-  scene.fog = outdoor ? new T.Fog(haze, 92, 295) : null;
+  scene.fog = outdoor ? new T.Fog(haze, overcast ? 65 : 92, overcast ? 325 : 295) : null;
   hemi.color.setHex(outdoor ? (evening ? 0xd0dfff : 0xe0edff) : 0xfff3de);
   hemi.groundColor.setHex(outdoor ? (evening ? 0xbc9478 : 0xb3b49d) : 0xd8c7b0);
   hemi.intensity = outdoor ? (evening ? 1.44 : 1.63) : 1.84;
   sun.color.setHex(outdoor ? (evening ? 0xffbc7d : 0xfff3de) : 0xffedce);
   sun.intensity = outdoor ? (evening ? 3.1 : 3.25) : 1.48;
   renderer.toneMappingExposure = outdoor ? (evening ? 1.03 : 1.02) : 1.12;
+  if (overcast) {
+    hemi.color.setHex(0xf2f5ff);
+    hemi.groundColor.setHex(0x9b9f97);
+    hemi.intensity = 1.85;
+    sun.color.setHex(0xfff1db);
+    sun.intensity = .94;
+    renderer.toneMappingExposure = .94;
+  }
   const span = outdoor ? 41 : 13;
   Object.assign(sun.shadow.camera, {
     left: -span,
@@ -74,12 +109,14 @@ export function sunlight(
     sun.shadow.map = null;
     sun.shadow.mapSize.set(size, size);
   }
-  sun.shadow.radius = high ? 2.25 : 1.48;
+  sun.shadow.radius = overcast ? (high ? 5 : 3.2) : high ? 2.25 : 1.48;
   sun.shadow.normalBias = outdoor ? 0.034 : 0.015;
   sun.shadow.bias = outdoor ? -0.00024 : -0.00009;
   scene.traverse((o) => {
-    if (o instanceof Sky)
+    if (o instanceof Sky) {
+      o.material.uniforms.overcast.value = overcast;
       o.material.uniforms.sunPosition.value.set(-35, evening ? 17 : 48, 38);
+    }
   });
   renderer.shadowMap.needsUpdate = true;
 }

@@ -111,7 +111,7 @@ export function grounds():World{const w:World={group:new T.Group(),solids:[],spo
    }
  }
  gardenApproaches(g);
- for(let i=0;i<28;i++){const z=-80+i*7.2;tree(w,z>-66&&z<-37?-122.5:-122+(i%3)*2,z,i);tree(w,119-(i%3)*2,z,i+30);}for(let i=0;i<16;i++){const x=-77+i*10;tree(w,x+(i%3-1)*2.6,-118+(i%4)*3.8,i+70);}for(const [x,z,s]of [[-17,-6,122],[17,-6,126],[-76,18,128],[-97,57,135],[-69,42,132],[-60,58,133],[39,91,136],[-62,78,34],[65,80,37],[-38,97,23],[38,95,18],[-54,43,16],[103,87,17],[-43,-63,2],[46,-67,5]])tree(w,x,z,s);
+ for(let i=0;i<28;i++){const z=-80+i*7.2;tree(w,z>-66&&z<-37?-122.5:-122+(i%3)*2,z,i);tree(w,119-(i%3)*2,z,i+30);}for(let i=0;i<16;i++){const x=-77+i*10;tree(w,x+(i%3-1)*2.6,-118+(i%4)*3.8,i+70);}for(const [x,z,s]of [[-21,-6,122],[17,-6,126],[36.5,25,207],[-24,-9,208],[-39,-39,209],[-51,-36,210],[-70,-50,211],[-76,18,128],[-97,57,135],[-69,42,132],[-60,58,133],[39,91,136],[-62,78,34],[65,80,37],[-38,97,23],[38,95,18],[-54,43,16],[103,87,17],[-43,-63,2],[46,-67,5]])tree(w,x,z,s);
  // The former placeholder South Lawn fountain occupied the landing area.
  w.water=new GardenWater(g,w.solids);w.marine=new MarineOne(g);
  // Pool, putting green, benches and garden path details.
@@ -152,7 +152,7 @@ export function grounds():World{const w:World={group:new T.Group(),solids:[],spo
  box(g,41,4.7,-27.2,32,.3,14.5,0xc4c5bf);
  for(const x of [26,34,42,50,56])for(const z of [-34.2,-20.2]){box(g,x,6,z,.35,12,.35,steel);solid(w,x,z,.45,.45,12);}
  for(const z of [-34.2,-20.2])box(g,41,12.1,z,32,.4,.4,steel);
- w.worksite=buildWorksite(g);solid(w,106,-8,2,2,32);solid(w,106,48,3,5,5);
+ w.worksite=buildWorksite(g,w.solids);w.cameraOnly!.push({x:41,z:-27.3,w:32,d:14.6,y:11.91,height:.33});solid(w,106,-8,2,2,32);solid(w,106,48,3,5,5);
  for(let i=0;i<5;i++)box(g,105,.35+i*.36,30,7,.3,1.7,0x8b7653);
  for(let i=0;i<7;i++){cyl(g,55+i*8,.55,64,.30,1,0xe28e38,8,.07);box(g,55+i*8,.09,64,.7,.12,.7,0x414844);}
  for(let z=-32;z<58;z+=8)box(g,78,.24,z,41,.015,.026,0x8e948d);
@@ -212,7 +212,7 @@ export class Game{
  constructor(public mount:HTMLElement,public update:(s:GameState)=>void,public talk:(id:string)=>void,public map:()=>void,public command:()=>void=()=>{}){this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(this.budget.ratio);this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.02;this.renderer.domElement.tabIndex=0;this.renderer.domElement.setAttribute('aria-label','Game view. WASD or arrows to move; drag to look; E to interact.');mount.appendChild(this.renderer.domElement);this.scene.background=new T.Color(0xa4cee0);this.scene.fog=new T.Fog(0xa4cee0,140,360);this.scene.add(this.hemi);this.sun.position.set(-55,85,45);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:250});this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=.045;this.scene.add(this.sun);this.scene.add(this.sun.target);this.world=grounds();this.worlds.set('grounds',this.world);if(typeof document.createElementNS==='function')void loadLawnTextures(this.world.group,window.location.pathname).then(()=>{if(!this.disposed){this.worlds.get('grounds')!.group.userData.landmarksReady=true;}}).catch(()=>{});this.addNPCs(this.world,'grounds');this.scene.add(this.world.group);this.player.position.set(0,0,38);this.player.scale.setScalar(HUMAN_SCALE);this.scene.add(this.player);this.feetShade=contact(this.scene,1.15,.86,0,.53);this.camera.position.set(0,5.2,49);this.camera.lookAt(0,2,22);this.scene.add(this.camera);this.applyLight();this.events();this.publish();this.frame=requestAnimationFrame(this.loop);}
  setOptions(options:GameOptions){const old=this.options;this.options=cleanOptions(options);if(old.distance!==this.options.distance)this.zoom=this.options.distance;const mobile=window.matchMedia?.('(pointer: coarse)').matches;const cap=this.options.quality==='performance'?.8:this.options.quality==='balanced'?1:this.options.quality==='high'?1.5:mobile?1:1.5;const maximum=Math.min(window.devicePixelRatio||1,cap);if(old.quality!==this.options.quality||this.budget.maximum!==maximum){this.budget=new RenderBudget(maximum);this.renderer.setPixelRatio(this.budget.ratio);this.renderer.shadowMap.enabled=this.options.quality!=='performance';this.renderer.shadowMap.needsUpdate=true;}if(this.arcade)this.arcade.difficulty=this.options.difficulty;if(this.race)this.race.difficulty=this.options.difficulty;if(old.daylight!==this.options.daylight||old.quality!==this.options.quality)this.applyLight();}
  private applyLight(){
-  sunlight(this.scene,this.renderer,this.hemi,this.sun,this.zone==='grounds',this.options.daylight==='golden',this.options.quality==='high');
+  sunlight(this.scene,this.renderer,this.hemi,this.sun,this.zone==='grounds',this.options.daylight==='golden',this.options.quality==='high',this.options.daylight==='overcast');
   this.placeSun();
  }
  private placeSun(){

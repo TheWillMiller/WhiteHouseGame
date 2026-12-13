@@ -1,9 +1,9 @@
 export type Difficulty='relaxed'|'classic'|'expert';
-export type GameOptions={quality:'auto'|'performance'|'balanced'|'high';sensitivity:number;distance:number;invertY:boolean;difficulty:Difficulty;daylight:'day'|'golden';autoRun:boolean};
-export const DEFAULT_OPTIONS:GameOptions={quality:'auto',sensitivity:1,distance:1,invertY:false,difficulty:'classic',daylight:'day',autoRun:true};
+export type GameOptions={quality:'auto'|'performance'|'balanced'|'high';sensitivity:number;distance:number;invertY:boolean;difficulty:Difficulty;daylight:'day'|'golden'|'overcast';autoRun:boolean};
+export const DEFAULT_OPTIONS:GameOptions={quality:'auto',sensitivity:1,distance:1,invertY:false,difficulty:'classic',daylight:'overcast',autoRun:true};
 export function cleanOptions(value:Partial<GameOptions>={}):GameOptions{
  const clamp=(n:unknown,a:number,b:number,f:number)=>typeof n==='number'&&Number.isFinite(n)?Math.max(a,Math.min(b,n)):f;
- return {quality:['auto','performance','balanced','high'].includes(value.quality??'')?value.quality!: 'auto',sensitivity:clamp(value.sensitivity,.4,2,1),distance:clamp(value.distance,.7,1.3,1),invertY:value.invertY===true,difficulty:['relaxed','classic','expert'].includes(value.difficulty??'')?value.difficulty!:'classic',daylight:value.daylight==='golden'?'golden':'day',autoRun:value.autoRun!==false};
+ return {quality:['auto','performance','balanced','high'].includes(value.quality??'')?value.quality!: 'auto',sensitivity:clamp(value.sensitivity,.4,2,1),distance:clamp(value.distance,.7,1.3,1),invertY:value.invertY===true,difficulty:['relaxed','classic','expert'].includes(value.difficulty??'')?value.difficulty!:'classic',daylight:value.daylight==='golden'||value.daylight==='day'?value.daylight:'overcast',autoRun:value.autoRun!==false};
 }
 export function readOptions():GameOptions{try{return cleanOptions(JSON.parse(localStorage.getItem('wh-options-v1')||'{}'));}catch{return {...DEFAULT_OPTIONS};}}
 export const DIFFICULTY={relaxed:{race:.82,flight:.8,targetLife:1.4},classic:{race:1,flight:1,targetLife:1},expert:{race:1.08,flight:1.2,targetLife:.78}};

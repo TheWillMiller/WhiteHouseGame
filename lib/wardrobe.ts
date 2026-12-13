@@ -58,7 +58,7 @@ function shaderFinish(m: T.MeshStandardMaterial, id: string) {
   m.roughness = hero ? 0.88 : head ? 0.7 : 0.84;
   if (m.normalMap) m.normalScale.set(0.73, 0.73);
   if (m.map) m.map.anisotropy = 4;
-  m.customProgramCacheKey = () => 'cloth-v3-' + personal + '-' + m.name;
+  m.customProgramCacheKey = () => 'cloth-v4-' + personal + '-' + m.name;
   const suitMask = id === 'burgum' || id === 'bessent';
   const female = id === 'susie' || id === 'leavitt' || id === 'florist-npc';
   const goldHair = id === 'susie' || id === 'leavitt';
@@ -125,8 +125,14 @@ function shaderFinish(m: T.MeshStandardMaterial, id: string) {
    float hair=smoothstep(1.763,1.83,fit.y);
    float lock=sin(fit.y*720.+fit.x*130.+sin(fit.x*21.+fit.z*9.)*5.);
    albedo=mix(albedo,albedo*vec3(1.035,1.02,1.04)*(.98+.068*lock+.12*fiber),hair);
-   float silk=step(albedo.b*2.,albedo.r)*(1.-step(.045,albedo.g))*step(1.0,fit.y);
-   albedo+=silk*vec3(.095,.004,.006);
+   float silk=step(albedo.b*2.,albedo.r)*(1.-step(.045,albedo.g))*step(.95,fit.y)*(1.-step(1.56,fit.y));
+   // Cool blue silk and a more muted, ash-blond hair tone in daylight.
+   albedo=mix(albedo,vec3(.055,.107,.261)*clamp(.47+lum*4.,.3,1.65),red*chest*lapel);
+   albedo=mix(albedo,vec3(.055,.107,.261)*clamp(.47+lum*4.,.3,1.65),silk*lapel);
+   albedo*=mix(vec3(1.),vec3(.54,.57,.66),hair);
+   float cuff=smoothstep(1.019,1.074,fit.y)*(1.-smoothstep(1.50,1.59,fit.y));
+   float fleck=step(albedo.b*1.4,albedo.r)*step(.12,abs(fit.x));
+   albedo=mix(albedo,fabric,cuff*fleck*.96);
  `
     : '';
   m.onBeforeCompile = (shader) => {

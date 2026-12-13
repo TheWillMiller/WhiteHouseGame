@@ -7,7 +7,7 @@ export type GroundsLandmarks={update:(dt:number,player:T.Vector3)=>void};
 /** Photo-led detail built at human scale, batched with the rest of the estate. */
 export function buildGroundsLandmarks(parent:T.Group,solids:Solid[]):GroundsLandmarks{
  const stone=new T.MeshStandardMaterial({color:0xe2e0d7,roughness:.79});
- const aluminum=new T.MeshStandardMaterial({color:0xb8c2c5,metalness:.78,roughness:.32});
+ const aluminum=new T.MeshStandardMaterial({color:0xd2d4d0,metalness:.44,roughness:.32});
  const black=new T.MeshStandardMaterial({color:0x252c30,roughness:.82});
  const cloth=new T.MeshStandardMaterial({color:0xe9e8dd,roughness:1,side:T.DoubleSide});
  const canopyCloth=new T.MeshStandardMaterial({color:0x204f43,roughness:1,side:T.DoubleSide});
@@ -19,24 +19,81 @@ export function buildGroundsLandmarks(parent:T.Group,solids:Solid[]):GroundsLand
  const box=(g:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material)=>mesh(g,new T.BoxGeometry(w,h,d),m,x,y,z);
  const rod=(g:T.Group,a:number[],b:number[],r:number,m:T.Material)=>{const from=new T.Vector3(...a),to=new T.Vector3(...b),o=mesh(g,new T.CylinderGeometry(r,r,from.distanceTo(to),6),m);o.position.copy(from).add(to).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),to.sub(from).normalize());return o;};
  const pad=new T.Group();pad.name='South Lawn granite helipad';pad.position.set(HELIPAD.x,0,HELIPAD.z);parent.add(pad);
- mesh(pad,new T.CylinderGeometry(HELIPAD.radius,HELIPAD.radius,.07,128),stone,0,.009,0);
- const seal=new T.MeshStandardMaterial({color:0xffffff,roughness:.66,metalness:.04});
- // Load one bounded 1024 px vector texture; no new model or per-frame texture work.
+ // A flush, continuous disk keeps shoes and wheels on the inlay. The
+ // limestone approach ramps down after crossing the higher South Drive.
+ const baseDisk=mesh(pad,new T.CylinderGeometry(HELIPAD.radius,HELIPAD.radius,.065,160,1,true),stone,0,-.033,0);
+ baseDisk.castShadow=false;
+ const rim=mesh(pad,new T.RingGeometry(HELIPAD.radius-.08,HELIPAD.radius,160),stone,0,.0005,0);
+ rim.rotation.x=-Math.PI/2;rim.castShadow=false;
+ const seal=new T.MeshStandardMaterial({color:0xffffff,roughness:.64,metalness:.025});
  if(typeof document!=='undefined'&&typeof document.createElementNS==='function'){
   const base=window.location.pathname.startsWith('/trumpgame')?'/trumpgame/':'/';
-  const tx=new T.TextureLoader().load(base+'textures/helipad-seal-v1.svg',()=>{parent.userData.landmarksReady=true;});tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;seal.map=tx;
+  const tx=new T.TextureLoader().load(base+'textures/helipad-seal-v1.svg',texture=>{
+   // Keep the original portable vector, and let the browser rasterize it at
+   // double resolution for the especially oblique view from the lawn.
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=2048;
+   const context=canvas.getContext('2d');
+   if(context){context.drawImage(texture.image,0,0,2048,2048);const raster:T.Texture=texture;raster.image=canvas;raster.needsUpdate=true;}
+   parent.userData.landmarksReady=true;
+  });tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;seal.map=tx;
  }
- const grain=new Uint8Array(128*128*4);let seed=73;for(let i=0;i<grain.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;grain[i]=grain[i+1]=grain[i+2]=228+seed%28;grain[i+3]=255;}
- const stoneGrain=new T.DataTexture(grain,128,128);stoneGrain.wrapS=stoneGrain.wrapT=T.RepeatWrapping;stoneGrain.repeat.set(32,32);stoneGrain.minFilter=T.LinearMipmapLinearFilter;stoneGrain.magFilter=T.LinearFilter;stoneGrain.generateMipmaps=true;stoneGrain.needsUpdate=true;stone.map=stoneGrain;seal.bumpMap=stoneGrain;seal.bumpScale=.025;
- const face=mesh(pad,new T.CircleGeometry(HELIPAD.radius-.08,128),seal,0,.045,0);face.rotation.x=-Math.PI/2;face.castShadow=false;
- // Hairline expansion joints cross the stone without fragmenting the mesh.
- const joint=new T.MeshStandardMaterial({color:0x7c8581,transparent:true,opacity:.2,depthWrite:false,roughness:1});
- for(let n=-4;n<=4;n++){const offset=n*3.1,half=Math.sqrt(HELIPAD.radius**2-offset**2);box(pad,offset,.048,0,.014,.002,half*2,joint);box(pad,0,.048,offset,half*2,.002,.014,joint);}
+ const grain=new Uint8Array(256*256*4);let seed=73;
+ for(let i=0;i<grain.length;i+=4){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   grain[i]=grain[i+1]=grain[i+2]=Math.min(255,178+(seed>>>25));grain[i+3]=255;
+ }
+ const stoneGrain=new T.DataTexture(grain,256,256);
+ stoneGrain.wrapS=stoneGrain.wrapT=T.RepeatWrapping;stoneGrain.repeat.set(36,36);
+ stoneGrain.minFilter=T.LinearMipmapLinearFilter;stoneGrain.magFilter=T.LinearFilter;
+ stoneGrain.generateMipmaps=true;stoneGrain.needsUpdate=true;
+ seal.bumpMap=stoneGrain;seal.bumpScale=.008;
+ seal.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #ifdef USE_MAP
+    vec2 unit = 2.*vMapUv-1.;
+    float radial = length(unit);
+    // Broader field of stars, slender outside legend, pale granite rim.
+    float ringUV = radial*.889 + max(0.,radial-.866)*.825;
+    vec2 inlay = .5+.5*unit*(ringUV/max(radial,.0001));
+    // Resolve the long footprint of an oblique pixel in four strips.
+    vec2 dx=dFdx(inlay), dy=dFdy(inlay);
+    vec2 axis = dot(dx,dx)>dot(dy,dy) ? dx : dy;
+    vec2 major = axis*.25, minor = dx+dy-axis;
+    float mask=0.;
+    for(int i=0;i<4;++i)
+      mask += .25*textureGrad(map,inlay+(float(i)-1.5)*major,major,minor).r;
+    mask = smoothstep(.001,.87,mask);
+    vec2 meter = unit*15.16;
+    // Each course is sawn in progressively wider rings of wedge-shaped
+    // blocks. Keep the grout a hairline, even at a grazing angle.
+    float radius = length(meter);
+    float course = floor(radius/1.52);
+    float count = max(6.,6.*course);
+    float wedge = atan(meter.y,meter.x+.000001)*.15915494*count+course*.413;
+    float jointR = abs(fract(radius/1.52+.5)-.5)*1.52;
+    float jointT = abs(fract(wedge+.5)-.5)*6.2831853*radius/count;
+    float line = min(jointT,jointR);
+    float filterWidth = clamp(fwidth(radius),.002,.24);
+    float joint = (1.-smoothstep(0.,.013+filterWidth,line))*.012/(.012+filterWidth);
+    float tile = fract(sin(dot(vec2(floor(wedge),course),vec2(12.98,7.65)))*827.2);
+    float grain = texture2D(bumpMap,vBumpMapUv).r;
+    float wave = sin(meter.x*.84+sin(meter.y*.84))*sin(meter.y*1.68+meter.x*.29);
+    vec3 rock = mix(vec3(.078,.093,.113),vec3(.529,.528,.502),mask);
+    diffuseColor.rgb = rock*(.974+.115*(tile-.5)+.047*wave+.91*(grain-.895))*(1.-.51*joint);
+   #endif`);
+ };
+ seal.customProgramCacheKey=()=> 'inlaid-granite-2';
+ const face=mesh(pad,new T.CircleGeometry(HELIPAD.radius-.08,160),seal,0,.0005,0);
+ face.name='Stone eagle and stars';face.rotation.x=-Math.PI/2;face.castShadow=false;
+ const joint=new T.MeshStandardMaterial({color:0x8d928d,roughness:1});
  const approachStart=-4.7,approachEnd=HELIPAD.z-HELIPAD.radius+.15;
- // Above the drive surface so the stone approach stays continuous at the crossing.
- box(parent,0,.035,(approachStart+approachEnd)/2,3.4,.032,approachEnd-approachStart,stone);
- for(let z=approachStart+1.2;z<approachEnd;z+=1.2)box(parent,0,.053,z,3.4,.003,.012,joint);
-
+ const walkTop=(z:number)=>.051-.050*T.MathUtils.smoothstep(z,7,approachEnd);
+ for(let z=approachStart;z<approachEnd;z+=1.2){
+   const end=Math.min(z+1.2,approachEnd),height=(walkTop(z)+walkTop(end))*.5;
+   const slab=box(parent,0,height-.033,(z+end)*.5,3.4,.066,end-z,stone);
+   slab.rotation.x=Math.atan2(walkTop(z)-walkTop(end),end-z);
+   box(parent,0,walkTop(z)-.002,z,3.4,.005,.014,joint);
+ }
  const pole=new T.Group();pole.name='South Lawn 88-foot flagpole';pole.position.set(SOUTH_FLAG.x,0,SOUTH_FLAG.z);parent.add(pole);
  const h=SOUTH_FLAG.height;
  mesh(pole,new T.CylinderGeometry(.105,.245,h,20),aluminum,0,h/2,0);
@@ -51,9 +108,9 @@ export function buildGroundsLandmarks(parent:T.Group,solids:Solid[]):GroundsLand
  const flagCanvas=document.createElement('canvas');flagCanvas.width=760;flagCanvas.height=400;const ctx=flagCanvas.getContext('2d')!;
  ctx.fillStyle='#eeeae1';ctx.fillRect(0,0,760,400);ctx.fillStyle='#a7353b';for(let i=0;i<13;i+=2)ctx.fillRect(0,i*400/13,760,400/13);ctx.fillStyle='#20385c';ctx.fillRect(0,0,304,400*7/13);ctx.fillStyle='#fff9e7';
  for(let row=0;row<9;row++)for(let col=0;col<(row%2?5:6);col++){const x=25+col*50+(row%2?25:0),y=13+row*24;ctx.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?3:7;k?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}ctx.closePath();ctx.fill();}
- const flagTexture=new T.CanvasTexture(flagCanvas);flagTexture.colorSpace=T.SRGBColorSpace;
+ const flagTexture=new T.CanvasTexture(flagCanvas);flagTexture.anisotropy=4;flagTexture.colorSpace=T.SRGBColorSpace;
  const flagGeo=new T.PlaneGeometry(7.62,4.01,28,16),positions=flagGeo.getAttribute('position'),rest=Float32Array.from(positions.array);
- const flag=mesh(pole,flagGeo,new T.MeshStandardMaterial({map:flagTexture,roughness:.92,side:T.DoubleSide}),3.85,h-2.28,0);flag.userData.dynamic=true;
+ const flag=mesh(pole,flagGeo,new T.MeshStandardMaterial({map:flagTexture,roughness:.92,side:T.DoubleSide}),3.95,h-2.68,0);flag.userData.dynamic=true;
 
  const northPole=pole.clone(true);northPole.name='North Lawn 88-foot flagpole';northPole.position.set(-18,0,-76);parent.add(northPole);solids.push({x:-18,z:-76,w:.55,d:.55,height:h});
 
@@ -90,7 +147,35 @@ export function buildGroundsLandmarks(parent:T.Group,solids:Solid[]):GroundsLand
   obstacle(1.6,-1.1,1,.6,.8);
   const cablePoints=[new T.Vector3(-.9,.055,.3),new T.Vector3(-.7,.055,-.8),new T.Vector3(.3,.055,-1.6),new T.Vector3(1.6,.055,-1.3)];mesh(tent,new T.TubeGeometry(new T.CatmullRomCurve3(cablePoints),18,.018,4,false),black);
  }
- // Low-cost deformation: only one flag, updated at 20 Hz when the lawn is in range.
- let time=0,acc=0;const poleWorld=new T.Vector3(SOUTH_FLAG.x,h/2,SOUTH_FLAG.z);
- return {update(dt,player){time+=dt;acc+=dt;if(acc<.05||player.distanceTo(poleWorld)>180)return;acc=0;for(let i=0;i<positions.count;i++){const x=rest[i*3],y=rest[i*3+1],u=(x+3.81)/7.62;positions.setXYZ(i,x,y-.38*u+Math.sin(u*8-time*2)*.10*u,(Math.sin(u*10-time*3)*.36+Math.sin(y*2.2+u*5-time*1.8)*.12)*u);}positions.needsUpdate=true;flagGeo.computeVertexNormals();}};
+ // A hanging flag drapes under gravity. Sample one arc for all rows so
+ // the fabric follows a light breeze without stretching its free edge.
+ let time=0,acc=0;
+ const wave=(t:number)=>{
+  const uStep=7.62/28;
+  const wind=.16+.14*Math.sin(t*.67)+.055*Math.sin(t*1.12);
+  let dx=0,dy=0,dz=0;
+  for(let col=0;col<=28;col++){
+   const u=col/28,theta=wind+.09*Math.sin(u*5-t*1.32);
+   const twist=.57*Math.sin(u*12-t*2.13)+.19*Math.sin(u*19+t);
+   if(col){
+    dx+=uStep*Math.sin(Math.max(.03,theta))*Math.cos(twist);
+    dy-=uStep*Math.cos(theta)*Math.cos(twist);
+    dz+=uStep*Math.sin(twist);
+   }
+   for(let row=0;row<=16;row++){
+    const i=row*29+col, v=row/16;
+    const fold=u*(.24*Math.sin(11*v+u*3-t)+.067*Math.sin(19*v-t*1.9));
+    positions.setXYZ(i,-3.81+dx+u*(1.-v)*(1.93-wind*.45)+fold*.46,
+      rest[i*3+1]+dy+u*(1.-v)*.58,dz+fold);
+   }
+  }
+  positions.needsUpdate=true;flagGeo.computeVertexNormals();
+ };
+ flagGeo.boundingSphere=new T.Sphere(new T.Vector3(0,-3,0),9);
+ wave(0);
+ return {update(dt,player){
+   time+=dt;acc+=dt;
+   if(acc<.05||Math.hypot(player.x,player.z)>210)return;
+   acc=0;wave(time);
+ }};
 }
