@@ -287,3 +287,43 @@ unsubscribe();
 console.log(
   'PASS: real save adapter, SSR hydration snapshot, saved bookmark retained on load, restart preserves collectibles, legacy saves untouched, quota failure/recovery, cross-tab refresh and malformed JSON.',
 );
+
+// A temporary storage read failure must never replace a valid passport with
+// progress derived from the empty fallback. Storage may still accept writes.
+const storedBeforeReadError = JSON.stringify({
+  ...emptyAdventure(), lastPlace: 'oval', collected: ['rose']
+});
+storage.set('wh-adventure-v1', storedBeforeReadError);
+const get = localStorage.getItem;
+localStorage.getItem = () => { throw Error('storage unavailable'); };
+const isolated = await import('../.qa/adventure-store.mjs?denied');
+assert.match(isolated.getAdventureSnapshot().storageWarning, /could not read/);
+localStorage.getItem = get;
+isolated.updateAdventure((old) => ({ ...old, favorites: ['rose'] }));
+assert.equal(storage.get('wh-adventure-v1'), storedBeforeReadError);
+assert.deepEqual(isolated.getAdventureSnapshot().save.favorites, ['rose']);
+assert.match(isolated.getAdventureSnapshot().storageWarning, /could not read/);
+
+// A malformed save is also recoverable. Leave the original bytes in place.
+storage.set('wh-adventure-v1', '{incomplete');
+const damaged = await import('../.qa/adventure-store.mjs?damaged');
+damaged.updateAdventure((old) => ({ ...old, trailActive: true }));
+assert.equal(storage.get('wh-adventure-v1'), '{incomplete');
+assert.ok(damaged.getAdventureSnapshot().save.trailActive);
+
+// Storage events from a different area must not discard local session progress.
+const stop = isolated.subscribeAdventure(() => {});
+window.dispatchEvent(Object.assign(new Event('storage'), {
+  key: 'wh-adventure-v1', storageArea: {},
+}));
+assert.deepEqual(isolated.getAdventureSnapshot().save.favorites, ['rose']);
+storage.set('wh-adventure-v1', storedBeforeReadError);
+window.dispatchEvent(Object.assign(new Event('storage'), {
+  key: 'wh-adventure-v1', storageArea: localStorage,
+}));
+assert.equal(isolated.getAdventureSnapshot().save.lastPlace, 'oval');
+isolated.updateAdventure((old) => ({ ...old, favorites: ['blue'] }));
+assert.deepEqual(JSON.parse(storage.get('wh-adventure-v1')).collected, ['rose']);
+assert.deepEqual(JSON.parse(storage.get('wh-adventure-v1')).favorites, ['blue']);
+stop();
+console.log('PASS: protected unreadable saves, isolated storage events and verified recovery.');

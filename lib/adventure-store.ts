@@ -16,6 +16,8 @@ const serverSnapshot: Snapshot = {
   storageWarning: '',
 };
 let snapshot: Snapshot | undefined;
+// A failed read means this tab has no trustworthy base for its first write.
+let sessionOnly = false;
 const listeners = new Set<() => void>();
 
 export const getServerAdventure = () => serverSnapshot;
@@ -29,7 +31,9 @@ export function getAdventureSnapshot(): Snapshot {
       loaded: true,
       storageWarning: '',
     };
+    sessionOnly = false;
   } catch {
+    sessionOnly = true;
     snapshot = {
       save: emptyAdventure(),
       loaded: true,
@@ -43,6 +47,11 @@ export function updateAdventure(change: (old: AdventureSave) => AdventureSave) {
   const previous = getAdventureSnapshot();
   const save = change(previous.save);
   if (save === previous.save) return;
+  if (sessionOnly) {
+    snapshot = { ...previous, save };
+    listeners.forEach((notify) => notify());
+    return;
+  }
   let storageWarning = '';
   try {
     localStorage.setItem(ADVENTURE_KEY, JSON.stringify(save));
@@ -55,6 +64,13 @@ export function updateAdventure(change: (old: AdventureSave) => AdventureSave) {
 }
 function storageChanged(event: StorageEvent) {
   if (event.key !== ADVENTURE_KEY && event.key !== null) return;
+  if (event.storageArea) {
+    try {
+      if (event.storageArea !== localStorage) return;
+    } catch {
+      return;
+    }
+  }
   snapshot = undefined;
   listeners.forEach((notify) => notify());
 }
