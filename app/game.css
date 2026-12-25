@@ -112,3 +112,7 @@
 @media(max-height:550px){.mode-blaster .topbar{display:none}.mode-blaster .arcade-hud{top:8px!important;width:290px!important;left:8px!important;transform:none}.mode-blaster .arcade-start{left:auto;right:10px;bottom:10px;transform:none;width:250px}.mode-blaster .arcade-start small{display:none}}
 
 .mode-blaster .location,.mode-blaster .bottom-left,.mode-blaster .control-strip{display:none}
+
+/* A gamepad can move focus without changing the browser's keyboard modality. */
+.map-point:focus circle{fill:#fff4bf;stroke:#113032;stroke-width:.6;paint-order:stroke}
+.map-point:focus text{fill:#fff4bf;text-decoration:underline}

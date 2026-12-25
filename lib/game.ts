@@ -184,6 +184,7 @@ export class Game{
  }
  puttAction(action:'shoot'|'reset'|'pause'|'exit',start?:number){
   if(!this.putting.active)return;if(action==='exit'){this.exitPutting();return;}if(this.paused||this.photoMode||this.putting.suspended)return;
+  if(action==='reset'||action==='pause')this.clearController();
   if(action==='shoot')this.putting.shoot();if(action==='reset'){this.cancelPointer();this.putting.reset(start);this.keys.clear();}if(action==='pause'){this.cancelPointer();this.putting.togglePause();this.keys.clear();}this.publish();
  }
  aimPutt(angle:number){if(!this.paused)this.putting.aim(angle);this.publish();}
@@ -255,7 +256,25 @@ export class Game{
   const command=(c:ControllerCommand)=>{this.controllerFrame=emptyControllerFrame();if(c==='menu'||c==='map')this.pause(true);this.controllerCommand?.(c);};
   if(this.photoMode){if(frame.lookX||frame.lookY){this.yaw+=frame.lookX*dt*2.1*this.options.sensitivity;this.pitch=T.MathUtils.clamp(this.pitch+frame.lookY*dt*1.35*this.options.sensitivity*(this.options.invertY?-1:1),-.45,.72);}this.controllerFrame=emptyControllerFrame();if(frame.pressed[1]||frame.pressed[9])command('back');else if(frame.pressed[0])command('accept');else if(frame.navigate)command(frame.navigate>0?'next':'previous');return;}if(frame.pressed[9]){command('menu');return;}if(frame.pressed[8]){command('map');return;}
   if(this.paused){this.controllerFrame=emptyControllerFrame();if(frame.pressed[1])command('back');else if(frame.pressed[0])command('accept');else if(frame.navigate)command(frame.adjust?(frame.adjust>0?'increase':'decrease'):(frame.navigate>0?'next':'previous'));return;}
-  if(this.putting.active){this.controllerFrame=emptyControllerFrame();return;}if(this.arcade?.mode==='blaster'){this.arcade.aim.x=T.MathUtils.clamp(this.arcade.aim.x+frame.lookX*dt*1.3*this.options.sensitivity,-.96,.96);this.arcade.aim.y=T.MathUtils.clamp(this.arcade.aim.y-frame.lookY*dt*1.3*this.options.sensitivity*(this.options.invertY?-1:1),-.92,.92);if(frame.pressed[2])this.arcade.reload();}else if(frame.lookX||frame.lookY){this.orbit.manualLook();this.yaw+=frame.lookX*dt*2.1*this.options.sensitivity;this.pitch=T.MathUtils.clamp(this.pitch+frame.lookY*dt*1.35*this.options.sensitivity*(this.options.invertY?-1:1),this.firstPerson?-.75:-.45,this.firstPerson?.75:.72);}
+  if(this.putting.active){
+   this.controllerFrame=emptyControllerFrame();
+   // Give menu actions priority above. During practice, translate the pad
+   // to existing putt actions without leaking movement into free roam.
+   if(frame.pressed[1])this.puttAction('exit');
+   else if(frame.pressed[3])this.puttAction('pause');
+   else if(frame.pressed[2]&&!this.putting.paused)this.puttAction('reset');
+   else if(this.putting.canShoot){
+    if(frame.pressed[0])this.puttAction('shoot');
+    else {
+     if(frame.held[14]||frame.x<-.25)this.controllerKeys.add('ArrowLeft');
+     if(frame.held[15]||frame.x>.25)this.controllerKeys.add('ArrowRight');
+     if(frame.held[12]||frame.y>.25)this.controllerKeys.add('ArrowUp');
+     if(frame.held[13]||frame.y<-.25)this.controllerKeys.add('ArrowDown');
+    }
+   }
+   return;
+  }
+  if(this.arcade?.mode==='blaster'){this.arcade.aim.x=T.MathUtils.clamp(this.arcade.aim.x+frame.lookX*dt*1.3*this.options.sensitivity,-.96,.96);this.arcade.aim.y=T.MathUtils.clamp(this.arcade.aim.y-frame.lookY*dt*1.3*this.options.sensitivity*(this.options.invertY?-1:1),-.92,.92);if(frame.pressed[2])this.arcade.reload();}else if(frame.lookX||frame.lookY){this.orbit.manualLook();this.yaw+=frame.lookX*dt*2.1*this.options.sensitivity;this.pitch=T.MathUtils.clamp(this.pitch+frame.lookY*dt*1.35*this.options.sensitivity*(this.options.invertY?-1:1),this.firstPerson?-.75:-.45,this.firstPerson?.75:.72);}
   if(frame.held[5]||frame.held[10])this.controllerKeys.add('ShiftLeft');
   if(this.cart?.driving){if(frame.held[1])this.controllerKeys.add('Space');if(frame.held[4])this.controllerKeys.add('KeyX');if(frame.pressed[3])this.toggleCamera();if(frame.pressed[2])this.interact();if(frame.pressed[12])this.recoverRace();}
   else{

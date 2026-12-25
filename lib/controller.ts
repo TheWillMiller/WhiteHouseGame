@@ -68,19 +68,29 @@ function adjustMenuControl(control:HTMLElement,direction:number){
  }
  return false;
 }
+function visibleMenuItem(el:HTMLElement){
+ if(!el.getClientRects().length||el.closest?.('[inert],[hidden],[aria-hidden="true"],[aria-disabled="true"],[data-disabled]'))return false;
+ const visibility=el.ownerDocument?.defaultView?.getComputedStyle(el).visibility;
+ return visibility!=='hidden'&&visibility!=='collapse';
+}
+
 /** Up/down moves focus; left/right adjusts native controls or navigates buttons. */
 export function controllerMenu(command:ControllerCommand){
  if(!['accept','next','previous','increase','decrease'].includes(command))return;
- const dialogs=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"],[data-controller-menu]')).filter(el=>el.getClientRects().length);
+ const dialogs=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"],[data-controller-menu]')).filter(visibleMenuItem);
  const dialog=dialogs.at(-1);if(!dialog)return;
- const controls=Array.from(dialog.querySelectorAll<HTMLElement>('button,a[href],[role="tab"],select,input[type="range"],input[type="checkbox"]')).filter(el=>!el.matches(':disabled,[aria-disabled="true"],[data-disabled]')&&el.getClientRects().length);
+ const controls=Array.from(dialog.querySelectorAll<HTMLElement>('button,a[href],[role="tab"],[role="button"][tabindex],select,input[type="range"],input[type="checkbox"],input[type="search"]')).filter(el=>!el.matches(':disabled')&&visibleMenuItem(el));
  if(!controls.length)return;const index=controls.indexOf(document.activeElement as HTMLElement);
  if(index>=0){
   const control=controls[index];
   if(command==='increase'||command==='decrease'){if(adjustMenuControl(control,command==='increase'?1:-1))return;}
   if(command==='accept'){
    if(control.tagName==='SELECT')adjustMenuControl(control,1);
-   else if(!control.matches('input[type="range"]'))control.click();
+   else if(!control.matches('input[type="range"]')){
+    // SVG travel markers have a keyboard handler and role, but no HTML click method.
+    if(typeof control.click==='function')control.click();
+    else control.dispatchEvent(new control.ownerDocument.defaultView!.MouseEvent('click',{bubbles:true,cancelable:true}));
+   }
    return;
   }
  }
